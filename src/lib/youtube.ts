@@ -74,6 +74,9 @@ export const stillUrl = (videoId: string, fraction: number) => {
 // ones are 320×180.
 export const PLACEHOLDER_MAX_WIDTH = 120;
 
+// The script loads another. Blocked, that one is never heard of again.
+const API_TIMEOUT_MS = 20_000;
+
 let apiPromise: Promise<YouTubeApi> | null = null;
 
 // Fetched once per page and shared by every player. A script that fails to
@@ -98,6 +101,14 @@ export const loadYouTubeApi = async () => {
         resolve(globalThis.YT);
       }
     };
+
+    setTimeout(() => {
+      if (!globalThis.YT?.Player) {
+        document.querySelector(`script[src="${API_SRC}"]`)?.remove();
+        apiPromise = null;
+        reject(new Error("YouTube's player script didn't start"));
+      }
+    }, API_TIMEOUT_MS);
 
     if (!document.querySelector(`script[src="${API_SRC}"]`)) {
       const script = document.createElement("script");

@@ -12,7 +12,9 @@ interface YearSpyOptions {
   listKey: string;
 }
 
-const headingsIn = (panel: HTMLElement) => [...panel.querySelectorAll<HTMLElement>("[data-year]")];
+const headingsIn = (panel: HTMLElement) => [
+  ...panel.querySelectorAll<HTMLElement>("section:not([hidden]) > [data-year]"),
+];
 
 // Stacked, only the years, first in the bar, stay in view.
 const bottomOf = (bar: HTMLElement | null) =>
@@ -45,12 +47,18 @@ export const useYearSpy = ({ panelRef, barRef, shown, listKey }: YearSpyOptions)
       setYear(reached ? Number(reached.dataset.year) : null);
     };
 
+    // Wider or narrower, other years are in sight, and the list may not have
+    // had to scroll to keep its place.
+    const sizes = new ResizeObserver(update);
+
+    sizes.observe(panel);
     update();
     // Either can be what scrolls, and turning a tablet changes which.
     panel.addEventListener("scroll", update, { passive: true });
     globalThis.addEventListener("scroll", update, { passive: true });
 
     return () => {
+      sizes.disconnect();
       panel.removeEventListener("scroll", update);
       globalThis.removeEventListener("scroll", update);
     };

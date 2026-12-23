@@ -1,4 +1,16 @@
-import { TARGET, clock, expect, playback, playingMoment, searchBox, test, timestampOf, yearOf } from "./fixtures";
+import {
+  TARGET,
+  clock,
+  expect,
+  expectListed,
+  playback,
+  playingMoment,
+  searchBox,
+  test,
+  timestampOf,
+  yearOf,
+} from "./fixtures";
+import { summaryOf } from "./archive";
 
 test("closing the results keeps the query, and one tap brings them back", async ({ page }) => {
   await page.goto("/");
@@ -6,10 +18,9 @@ test("closing the results keeps the query, and one tap brings them back", async 
   const hits = page.locator("[data-hit]");
 
   await searchBox(page).tap();
-  await expect(page.getByText("Find an episode,")).toBeVisible();
   await searchBox(page).fill("hellraiser");
   await expect(hits).toHaveCount(2);
-  await page.getByRole("button", { name: "Close" }).tap();
+  await page.getByRole("button", { name: "Close", exact: true }).tap();
   await expect(hits).toHaveCount(0);
 
   await searchBox(page).tap();
@@ -25,7 +36,7 @@ test("a moment plays above the results, with the keyboard put away", async ({ pa
   await expect.poll(async () => playback(page)).toEqual({ state: 1, time: timestampOf(TARGET.index) });
   await expect(searchBox(page)).not.toBeFocused();
   await expect(page.locator("[data-fake-player]")).toBeInViewport({ ratio: 1 });
-  await page.getByRole("button", { name: "Close" }).tap();
+  await page.getByRole("button", { name: "Close", exact: true }).tap();
   await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(TARGET.index), inView: true });
 });
 
@@ -98,4 +109,162 @@ test("About & privacy is a tap away on a phone too", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: "About & privacy" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+});
+
+// Its height was worked out again for the list, which is narrower.
+test("the years stay whole under the video, and the logo is easy to tap", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("group", { name: "Jump to a year" }).getByRole("button").nth(1).tap();
+  await page.waitForTimeout(700);
+
+  const video = await page.locator(".stage-video").boundingBox();
+  const years = await page.locator(".year-bar").boundingBox();
+
+  expect(Math.abs((years?.y ?? 0) - ((video?.y ?? 0) + (video?.height ?? 0)))).toBeLessThan(1);
+
+  const logo = await page.getByRole("link", { name: "PKA Index home" }).boundingBox();
+
+  expect(Math.min(logo?.width ?? 0, logo?.height ?? 0)).toBeGreaterThanOrEqual(44);
+});
+
+test("showing every moment leaves the playing one where it is", async ({ page }) => {
+  await page.goto(`/watch/${TARGET.episode}?timestamp=${timestampOf(20)}`);
+
+  const playing = page.locator("aside [data-active]");
+  const more = page.getByRole("button", { name: "Show every moment" });
+
+  await expect(playing).toContainText(clock(20));
+  await more.evaluate((element) => element.scrollIntoView({ block: "center" }));
+
+  const before = await playing.boundingBox();
+
+  await more.tap();
+  await expect(page.locator("aside button[data-index='0']")).toBeVisible();
+
+  const after = await playing.boundingBox();
+
+  expect(Math.abs((after?.y ?? 0) - (before?.y ?? 999))).toBeLessThan(2);
+});
+
+test("turned on its side and back, the list stays at what was looked at", async ({ page }) => {
+  await page.goto("/");
+
+  const card = page.locator("a[href='/watch/12']").first();
+  const inSight = async () => {
+    await expect(card).toBeInViewport({ ratio: 0.5 });
+  };
+
+  await expect(card).toBeAttached();
+  await card.evaluate((element) => element.scrollIntoView({ block: "start" }));
+  await page.waitForTimeout(300);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await inSight();
+  await page.waitForTimeout(300);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await inSight();
+});
+
+// The bar at the bottom covered it.
+test("a result picked low on the screen is clear of the bar at the bottom", async ({ page }) => {
+  await page.goto("/watch/1?q=taylor");
+
+  const hit = page.locator("[data-hit]").nth(9);
+
+  await expect(hit).toBeVisible();
+  await hit.evaluate((element) => {
+    window.scrollBy(
+      0,
+      element.getBoundingClientRect().bottom -
+        (document.querySelector(".app-tabs")?.getBoundingClientRect().top ?? 0) +
+        4,
+    );
+  });
+  await hit.tap();
+  await expect(page.locator(".stage")).toHaveAttribute("data-panel", "results");
+  await page.waitForTimeout(300);
+
+  const bar = await page.locator(".app-tabs").boundingBox();
+  const picked = await page.locator("[data-hit][data-active]").boundingBox();
+
+  expect((picked?.y ?? 9999) + (picked?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0);
+});
+
+test("scrubbing brings the moment playing into view, and playing on leaves a reader be", async ({ page }) => {
+  await page.goto(`/watch/${TARGET.episode}?timestamp=${timestampOf(3)}`);
+  await page.getByRole("button", { name: "Show every moment" }).tap();
+  await page.locator("aside button[data-index='3']").tap();
+  await expect.poll(async () => playback(page)).toEqual({ state: 1, time: timestampOf(3) });
+
+  const scrubTo = async (index: number) => {
+    // Repeated until the player has settled on the tap and lets it stand.
+    await expect
+      .poll(async () => {
+        await page.evaluate((seconds) => globalThis.fakePlayer?.scrubTo(seconds), timestampOf(index));
+
+        return page.locator("aside [data-active]").textContent();
+      })
+      .toContain(clock(index));
+    await page.waitForTimeout(1100);
+  };
+  const clear = async () =>
+    page.locator("aside [data-active]").evaluate((row) => {
+      const { top, bottom } = row.getBoundingClientRect();
+      const video = document.querySelector(".stage-video")?.getBoundingClientRect().bottom ?? 0;
+      const bar = document.querySelector(".app-tabs")?.getBoundingClientRect().top ?? 0;
+
+      return top >= video && bottom <= bar;
+    });
+
+  await scrubTo(30);
+  expect(await clear()).toBe(true);
+  await scrubTo(5);
+  expect(await clear()).toBe(true);
+
+  // Reading further down as the next moment starts.
+  await page.evaluate(() => window.scrollBy(0, 1200));
+
+  const at = await page.evaluate(() => window.scrollY);
+
+  await scrubTo(6);
+  expect(await page.evaluate(() => window.scrollY)).toBe(at);
+});
+
+test("far down a long list, turning it on its side and back stays there", async ({ page }) => {
+  await page.route("**/api/v1/episodes", async (route) =>
+    route.fulfill({ json: { code: 200, data: Array.from({ length: 600 }, (_, index) => summaryOf(600 - index)) } }),
+  );
+  await page.goto("/");
+  await expectListed(page, 600);
+  await page.evaluate(() => window.scrollTo(0, 24_000));
+  await page.waitForTimeout(400);
+
+  const inSight = async () =>
+    page.locator("[data-wall] > a").evaluateAll((cards) =>
+      cards
+        .filter((card) => {
+          const { top, bottom } = card.getBoundingClientRect();
+
+          return top >= 0 && bottom <= innerHeight + 40 && top < innerHeight;
+        })
+        .map((card) => Number(card.getAttribute("href")?.split("/").at(-1))),
+    );
+  const [before = 0] = await inSight();
+
+  for (const viewport of [
+    { width: 844, height: 390 },
+    { width: 390, height: 844 },
+  ]) {
+    // eslint-disable-next-line no-await-in-loop -- one after another
+    await page.setViewportSize(viewport);
+    // eslint-disable-next-line no-await-in-loop -- one after another
+    await expect
+      .poll(async () => {
+        const now = await inSight();
+
+        return now.some((each) => Math.abs(each - before) <= 4);
+      })
+      .toBe(true);
+    // eslint-disable-next-line no-await-in-loop -- one after another
+    await page.waitForTimeout(300);
+  }
 });

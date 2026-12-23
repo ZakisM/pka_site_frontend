@@ -1,4 +1,16 @@
-import { TARGET, cardsOf, clock, expect, openEpisodes, playback, playingMoment, seed, test, yearOf } from "./fixtures";
+import {
+  TARGET,
+  cardsOf,
+  clock,
+  expect,
+  expectListed,
+  openEpisodes,
+  playback,
+  playingMoment,
+  seed,
+  test,
+  yearOf,
+} from "./fixtures";
 import type { Route } from "@playwright/test";
 
 test("lists every episode newest first, and jumps to a year", async ({ page }) => {
@@ -7,7 +19,7 @@ test("lists every episode newest first, and jumps to a year", async ({ page }) =
 
   const cards = cardsOf(page);
 
-  await expect(cards).toHaveCount(30);
+  await expectListed(page, 30);
   await expect(cards.first()).toHaveAttribute("href", "/watch/30");
 
   const firstYear = String(yearOf(1));
@@ -32,14 +44,14 @@ test("the episode list narrows to unfinished or unwatched episodes", async ({ pa
   await expect(cards).toHaveCount(1);
   await expect(cards).toHaveAttribute("href", "/watch/28");
   await show("Not watched").click();
-  await expect(cards).toHaveCount(28);
+  await expectListed(page, 28);
   await show("All").click();
-  await expect(cards).toHaveCount(30);
+  await expectListed(page, 30);
 });
 
 test("a first visit opens on every episode, to pick one from", async ({ page }) => {
   await page.goto("/");
-  await expect(cardsOf(page)).toHaveCount(30);
+  await expectListed(page, 30);
   // Shown, but not opened: nothing has been watched yet.
   expect(await page.evaluate(() => localStorage.getItem("recent-episodes"))).toBeNull();
 
@@ -48,10 +60,10 @@ test("a first visit opens on every episode, to pick one from", async ({ page }) 
   await expect.poll(async () => playback(page)).toEqual({ state: 1, time: 0 });
   await expect(page.getByRole("complementary", { name: "Moments" })).toBeVisible();
 
-  // From then on, home is the last one opened.
+  // From then on, home has the last one opened beside the list.
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("guest number 29");
-  await expect(cardsOf(page)).toHaveCount(0);
+  await expectListed(page, 30);
 });
 
 test("home goes back to the last episode, ready where it was left", async ({ page }) => {
@@ -108,7 +120,7 @@ test("a failed refetch leaves the archive on screen", async ({ page }) => {
   await page.getByRole("link", { name: "About & privacy" }).click();
   await expect(page).toHaveURL("/about");
   await page.getByRole("link", { name: "PKA Index home" }).click();
-  await openEpisodes(page);
+  await expect(page).toHaveURL("/");
 
   // The refetch and React Query's three retries all fail.
   await expect
@@ -179,7 +191,7 @@ test("storage cleared in another tab stays cleared", async ({ page, context }) =
   await seed(page, { watched: { 3: 600, 2: 600 } });
   await page.goto("/");
   await openEpisodes(page);
-  await expect(page.locator("a[href='/watch/3']")).toBeVisible();
+  await expect(page.locator("a[href='/watch/3']").first()).toBeVisible();
 
   const other = await context.newPage();
 

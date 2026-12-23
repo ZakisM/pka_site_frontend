@@ -1,40 +1,43 @@
+import { goToPlace, recordPlace } from "./resultsPlace";
 import { useLayoutEffect, useRef } from "react";
-import { SearchHint } from "./SearchHint";
+import { Scrollbar } from "@/ui/Scrollbar";
 import { SearchResults } from "./SearchResults";
-import { resultsScroll } from "./searchState";
-import { scrollerOf } from "@/lib/layout";
-import { useSearch } from "@tanstack/react-router";
+import { searchSort } from "./searchState";
+import { useStore } from "@/lib/store";
 
 export interface PlayingMoment {
   episodeNumber: number;
   timestamp: number;
 }
 
-/** Search, beside the video: what matches `?q=`, or what could be typed. */
-export const SearchPanel = ({ playing }: { playing: PlayingMoment | undefined }) => {
-  const query = useSearch({ strict: false, select: (search) => search.q });
+interface SearchPanelProps {
+  query: string;
+  shown: boolean;
+  // The episode in the player, once it has played.
+  playingEpisode: number | undefined;
+  playing: PlayingMoment | undefined;
+}
+
+/** Search, beside the video: what matches `?q=`. */
+export const SearchPanel = ({ query, shown, playingEpisode, playing }: SearchPanelProps) => {
   const panelRef = useRef<HTMLDivElement | null>(null);
 
-  // Reopening a query's results puts them back where they were left. (Back
-  // and Forward are handled by the router's restoration; this covers opening
-  // them again from the search box, which is a new history entry.)
+  const sort = useStore(searchSort);
+
+  // Reopening a search puts it back where it was left (resultsPlace). Back and
+  // Forward are the router's to restore; this is for opening it from the box,
+  // which is a new history entry.
   useLayoutEffect(() => {
     const panel = panelRef.current;
 
-    if (!panel) {
+    // Away behind the episode's own tab, it has no place to keep.
+    if (!panel || !shown) {
       return;
     }
 
-    // A query not seen before starts at the top, not at the last one's offset.
-    scrollerOf(panel).scrollTop = query === undefined ? 0 : (resultsScroll.get(query) ?? 0);
+    goToPlace(panel, query, sort);
 
-    if (query === undefined) {
-      return;
-    }
-
-    const record = () => {
-      resultsScroll.set(query, scrollerOf(panel).scrollTop);
-    };
+    const record = () => recordPlace(panel, query, sort);
 
     // Either can be what scrolls (lib/layout).
     panel.addEventListener("scroll", record, { passive: true });
@@ -44,16 +47,21 @@ export const SearchPanel = ({ playing }: { playing: PlayingMoment | undefined })
       panel.removeEventListener("scroll", record);
       globalThis.removeEventListener("scroll", record);
     };
-  }, [query]);
+  }, [query, sort, shown]);
 
   return (
-    <section
-      ref={panelRef}
-      aria-label="Search"
-      data-scroll-restoration-id="search-results"
-      className="panel-scroll panel-in panel-fade px-2 pt-6 pb-9 mobile:pt-4"
-    >
-      {query === undefined ? <SearchHint /> : <SearchResults query={query} scrollRoot={panelRef} playing={playing} />}
-    </section>
+    <>
+      <section
+        ref={panelRef}
+        aria-label="Search"
+        data-shown={shown}
+        inert={!shown}
+        data-scroll-restoration-id="search-results"
+        className="@container/results panel-scroll panel-in panel-fade px-3 mobile:px-2 pt-6 pb-9 mobile:pt-4"
+      >
+        <SearchResults query={query} scrollRoot={panelRef} playingEpisode={playingEpisode} playing={playing} />
+      </section>
+      <Scrollbar scrollRef={panelRef} shown={shown} />
+    </>
   );
 };

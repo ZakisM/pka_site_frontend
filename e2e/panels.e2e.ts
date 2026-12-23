@@ -4,6 +4,7 @@ import {
   cardsOf,
   clock,
   expect,
+  expectListed,
   openEpisodes,
   playback,
   playingMoment,
@@ -16,16 +17,16 @@ import {
 
 const PLAYING = 1;
 
-test("/ opens an empty search that says what can be found", async ({ page }) => {
+test("/ focuses the search, and nothing changes until something is typed", async ({ page }) => {
   await page.goto(`/watch/${TARGET.episode}`);
   await expect(page.locator("aside [data-index='5']")).toBeVisible();
   await page.keyboard.press("/");
   await expect(searchBox(page)).toBeFocused();
   await expect(searchBox(page)).toHaveValue("");
-  await expect(page.getByText("Find an episode,")).toBeVisible();
+  await searchBox(page).click();
+  await expect(page.locator(".stage")).toHaveAttribute("data-panel", "moments");
 
-  await page.getByRole("button", { name: "Bears" }).click();
-  await expect(searchBox(page)).toHaveValue("Bears");
+  await searchBox(page).fill("Bears");
   await expect(page.locator("p", { hasText: "Nothing matches “Bears”." })).toBeVisible();
 
   await page.keyboard.press("Escape");
@@ -36,7 +37,6 @@ test("/ opens an empty search that says what can be found", async ({ page }) => 
 test("searching from the episode list, closing the results returns to it", async ({ page }) => {
   await seed(page, { watched: { 29: 600 } });
   await page.goto("/");
-  await page.getByRole("button", { name: "All episodes" }).click();
 
   const list = page.getByRole("region", { name: "All episodes" });
 
@@ -48,7 +48,7 @@ test("searching from the episode list, closing the results returns to it", async
   await expect(list).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(list).toHaveCount(0);
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/watch/29");
 });
 
 test("over an episode, the video plays on beside the results", async ({ page }) => {
@@ -100,10 +100,42 @@ test("the highlight sits on the playing moment, and follows it", async ({ page }
   await expect.poll(offBy).toBe(0);
 
   // The panel changes width, and rows with it.
-  await page.keyboard.press("/");
-  await expect(page.getByText("Find an episode,")).toBeVisible();
+  await searchBox(page).fill("kyle");
+  await expect(page.locator("[data-hit]").first()).toBeVisible();
   await page.keyboard.press("Escape");
   await expect.poll(offBy).toBe(0);
+});
+
+test("playing a result gives the video the room, and keeps the result in place", async ({ page }) => {
+  await page.goto(`/watch/${TARGET.episode}?q=kyle`);
+
+  const stage = page.locator(".stage");
+  const width = async () =>
+    page.locator(".stage-frame").evaluate((frame) => (frame instanceof HTMLElement ? frame.offsetWidth : 0));
+  const hit = page.locator("[data-hit]").nth(12);
+
+  await hit.scrollIntoViewIfNeeded();
+  await expect(stage).toHaveAttribute("data-panel", "search");
+
+  const before = await hit.boundingBox();
+  const small = await width();
+
+  await hit.click();
+  await expect(stage).toHaveAttribute("data-panel", "results");
+  expect(await width()).toBeGreaterThan(small * 1.5);
+  await page.waitForTimeout(600);
+
+  const after = await hit.boundingBox();
+
+  expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThan(3);
+
+  // The next one leaves everything where it is.
+  await page.locator("[data-hit]").nth(13).click();
+  await expect(stage).toHaveAttribute("data-panel", "results");
+
+  // Another search has the width again.
+  await searchBox(page).fill("woody");
+  await expect(stage).toHaveAttribute("data-panel", "search");
 });
 
 // Taking the iframe out of the page ends it, so every panel, and every
@@ -123,14 +155,15 @@ test("the player is never replaced as panels and episodes change", async ({ page
   const same = page.locator("[data-kept]");
 
   await openEpisodes(page);
-  await expect(cardsOf(page)).toHaveCount(30);
+  await expectListed(page, 30);
   await expect(same).toBeVisible();
   // Playing on throughout.
   expect(await playback(page)).toEqual({ state: 1, time: 1500 });
 
+  await page.keyboard.press("Escape");
+  await expect(cardsOf(page)).toHaveCount(0);
   await page.getByRole("link", { name: "PKA Index home" }).click();
   await expect(page).toHaveURL("/");
-  await expect(cardsOf(page)).toHaveCount(0);
   expect(await playback(page)).toEqual({ state: 1, time: 1500 });
 
   await openEpisodes(page);
@@ -143,7 +176,7 @@ test("the player is never replaced as panels and episodes change", async ({ page
 
   // Back to the list it was picked from.
   await page.goBack();
-  await expect(cardsOf(page)).toHaveCount(30);
+  await expectListed(page, 30);
 });
 
 // Sideways or unfolded there is room for the panel beside the video; upright
@@ -171,6 +204,27 @@ for (const { name, width, height, beside } of DEVICES) {
     expect(video?.width).toBeGreaterThanOrEqual(200);
     expect(video?.height).toBeGreaterThanOrEqual(200);
     expect((list?.x ?? 0) >= (video?.x ?? 0) + (video?.width ?? 0)).toBe(beside);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+    // And no smaller for the results.
+    await page.goto(`/watch/${TARGET.episode}?q=kyle`);
+    await expect(page.locator("[data-hit]").first()).toBeVisible();
+    await page.waitForTimeout(800);
+
+    const searching = await page.locator(".stage-frame").boundingBox();
+
+    expect(searching?.width).toBeGreaterThanOrEqual(200);
+    expect(searching?.height).toBeGreaterThanOrEqual(200);
+
+    // Nor once one of them is played.
+    await page.locator("[data-hit]").first().click();
+    await expect(page.locator(".stage[data-panel='results']")).toBeVisible();
+    await page.waitForTimeout(800);
+
+    const played = await page.locator(".stage-frame").boundingBox();
+
+    expect(played?.width).toBeGreaterThanOrEqual(200);
+    expect(played?.height).toBeGreaterThanOrEqual(200);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }

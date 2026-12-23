@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { episodeQuery, randomEventQuery, resolveEpisode } from "@/lib/queries";
+import { episodeQuery, resolveEpisode, resolveRandom } from "@/lib/queries";
 import { loadYouTubeApi } from "@/lib/youtube";
 import { playFrom } from "@/lib/intents";
 
@@ -18,22 +18,21 @@ export const Route = createFileRoute("/_stage/watch/$episodeId")({
     // The aliases resolve to a real episode number, then redirect so the URL
     // is always shareable. Its data is cached under that number by then, so
     // the redirected route loads without a second request.
-    if (episodeId === "latest" || episodeId === "random") {
+    if (episodeId === "latest") {
       throw redirect({
         to: "/watch/$episodeId",
         params: { episodeId: await resolveEpisode(context.queryClient, episodeId, true) },
       });
     }
 
-    if (episodeId === "random-event") {
-      const event = await context.queryClient.query(randomEventQuery);
-      const resolved = await resolveEpisode(context.queryClient, String(event.episodeNumber), false);
+    if (episodeId === "random" || episodeId === "random-event") {
+      const { episodeId: resolved, timestamp } = await resolveRandom(context.queryClient, episodeId);
 
       // The position travels with the redirect, so the URL stays clean.
       throw redirect({
         to: "/watch/$episodeId",
         params: { episodeId: resolved },
-        state: playFrom(Number(resolved), event.timestamp),
+        state: timestamp === undefined ? undefined : playFrom(Number(resolved), timestamp),
       });
     }
 

@@ -16,20 +16,14 @@ interface Intent {
 }
 
 // "Open this episode at this moment": a search hit, a related moment, the
-// random moment.
+// random moment. Without a moment, "go on with it": a card in a list.
 interface PlayFrom extends Intent {
-  seconds: number;
-}
-
-// "Open this episode with its moments filtered": a search's "N more moments".
-interface FilterMoments extends Intent {
-  filter: string;
+  seconds?: number;
 }
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
     playFrom?: PlayFrom;
-    filterMoments?: FilterMoments;
   }
 }
 
@@ -41,12 +35,8 @@ const newId = () => {
   return `${Date.now().toString(36)}.${created.toString(36)}`;
 };
 
-export const playFrom = (episodeNumber: number, seconds: number): HistoryState => ({
+export const playFrom = (episodeNumber: number, seconds?: number): HistoryState => ({
   playFrom: { id: newId(), episodeNumber, seconds },
-});
-
-export const filterMoments = (episodeNumber: number, filter: string): HistoryState => ({
-  filterMoments: { id: newId(), episodeNumber, filter },
 });
 
 // Requests already acted on. Per tab, like the history entries they live in,

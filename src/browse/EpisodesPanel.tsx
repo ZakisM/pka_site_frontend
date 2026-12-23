@@ -1,33 +1,30 @@
 import { EpisodeCard, EpisodeCardSkeleton } from "./EpisodeCard";
-import { createStore, useStore } from "@/lib/store";
-import { isStacked, scrollerOf } from "@/lib/layout";
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef } from "react";
+import { EpisodeFilter } from "./EpisodeFilter";
 import type { EpisodeSummary } from "@/lib/api";
+import type { Filter } from "@/lib/panels";
 import { PillGroup } from "@/ui/PillGroup";
+import { Scrollbar } from "@/ui/Scrollbar";
+import { YearWall } from "./YearWall";
 import { allEpisodesQuery } from "@/lib/queries";
-import { currentPositions } from "@/player/watchHistory";
+import { isStacked } from "@/lib/layout";
+import { measureWall } from "@/lib/wall";
+import { openEpisode } from "@/lib/opening";
+import { playFrom } from "@/lib/intents";
+import { useListScroll } from "./useListScroll";
+import { useListing } from "./useListing";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useRecentEpisodes } from "@/player/watchHistory";
 import { useYearSpy } from "./useYearSpy";
 import { watchProgress } from "@/lib/progress";
 import { yearOf } from "@/lib/time";
-
-type Filter = "all" | "unfinished" | "unwatched";
-
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "unfinished", label: "Unfinished" },
-  { value: "unwatched", label: "Not watched" },
-];
 
 const NOTHING: Record<Filter, [string, string]> = {
   all: ["No episodes yet.", "They appear here once the index has some."],
   unfinished: ["Nothing unfinished.", "Episodes you stop part-way wait for you here."],
   unwatched: ["You’ve started every episode.", "The next one is out soon."],
 };
-
-// Kept for the session.
-const episodeFilter = createStore<Filter>("all");
 
 const SKELETONS = Array.from({ length: 12 }, (_, index) => index);
 
@@ -45,8 +42,29 @@ const byYear = (episodes: EpisodeSummary[]) => [
   ...Map.groupBy(episodes, (episode) => yearOf(episode.uploadDate)).entries(),
 ];
 
-// Enough to fill the panel as it opens; the rest follow a moment later.
-const YEARS_AT_ONCE = 2;
+type Listed = readonly (readonly [number, EpisodeSummary[]])[];
+
+/** Where an episode's card is, or would be if it were near the screen. */
+const placeOf = (panel: HTMLElement, listed: Listed, episodeNumber: number | undefined) => {
+  for (const [year, episodes] of listed) {
+    const index = episodes.findIndex((episode) => episode.episodeNumber === episodeNumber);
+    const wall = index === -1 ? null : panel.querySelector<HTMLElement>(`[data-wall="${year}"]`);
+
+    if (wall) {
+      const { top, columns, step } = measureWall(wall, episodes.length);
+
+      return { top: top + Math.floor(index / columns) * step, height: step };
+    }
+  }
+
+  return null;
+};
+
+// The most columns there are (.episode-row in styles.css shows one row).
+const RESUMABLE = 7;
+
+const headingStyles =
+  "px-2 pt-5.5 pb-2.5 text-[25px] font-semibold tracking-[-0.035em] tabular-nums mobile:pt-4.5 mobile:pb-2";
 
 interface EpisodesPanelProps {
   shown: boolean;
@@ -57,61 +75,84 @@ interface EpisodesPanelProps {
 /** The whole archive, newest first, by year. */
 export const EpisodesPanel = ({ shown, playing }: EpisodesPanelProps) => {
   const { data: episodes, isError, refetch } = useQuery(allEpisodesQuery);
-  const filter = useStore(episodeFilter);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
 
-  // As it was when the list opened, or the filter changed: an episode doesn't
-  // leave the list, or join it, while it plays beside it.
-  const [positions, setPositions] = useState(currentPositions);
-  const [wasShown, setWasShown] = useState(shown);
-
-  if (shown !== wasShown) {
-    setWasShown(shown);
-
-    if (shown) {
-      setPositions(currentPositions());
-    }
-  }
-
-  const years = useMemo(
-    () => byYear((episodes ?? []).filter((episode) => keeps(filter, episode, positions))),
-    [episodes, filter, positions],
+  const { filter, positions, picked } = useListing(panelRef, shown);
+  const years = useMemo(() => byYear(episodes ?? []), [episodes]);
+  const listed = useMemo(
+    () =>
+      years
+        .map(([value, inYear]) => [value, inYear.filter((episode) => keeps(filter, episode, positions))] as const)
+        .filter(([, inYear]) => inYear.length > 0),
+    [years, filter, positions],
   );
-  // Rendered in the background, so hundreds of cards never hold up the panel
-  // opening or the filter's pill sliding.
-  const listed = useDeferredValue(years, years.slice(0, YEARS_AT_ONCE));
+
   const { year, jump } = useYearSpy({
     panelRef,
     barRef,
     shown,
-    listKey: `${filter}:${listed.map(([inYear]) => inYear).join(",")}`,
+    listKey: `${filter}:${listed.map(([value]) => value).join(",")}`,
   });
 
   // The first time it opens, on the episode playing, if that is out of sight.
-  const loaded = episodes !== undefined && listed === years;
+  const loaded = episodes !== undefined;
 
-  useEffect(() => {
+  useListScroll(panelRef, loaded);
+
+  const openedRef = useRef(false);
+  const showPlaying = useEffectEvent(() => {
     const panel = panelRef.current;
-    const card = panel?.querySelector<HTMLElement>("[data-playing]");
+    const at = panel && !isStacked() && panel.scrollTop === 0 ? placeOf(panel, listed, playing) : null;
 
-    if (!loaded || !panel || !card || isStacked() || panel.scrollTop > 0) {
+    if (!panel || !at) {
       return;
     }
 
-    const at = card.getBoundingClientRect();
     const view = panel.getBoundingClientRect();
 
     // Not scrollIntoView, which would move the page as well.
-    if (at.bottom > view.bottom - 20) {
+    if (at.top + at.height > view.bottom - 20) {
       panel.scrollTop = at.top - view.top - (view.height - at.height) / 2;
     }
-  }, [loaded]);
+  });
+
+  useEffect(() => {
+    if (loaded && shown && !openedRef.current) {
+      openedRef.current = true;
+      showPlaying();
+    }
+  }, [loaded, shown]);
+
+  // Most recently opened first, as far back as is remembered.
+  const recent = useRecentEpisodes();
+  const resumable = useMemo(() => {
+    const byNumber = new Map(episodes?.map((episode) => [episode.episodeNumber, episode]));
+
+    return recent
+      .map((episodeNumber) => byNumber.get(episodeNumber))
+      .filter((episode) => episode !== undefined)
+      .filter((episode) => keeps("unfinished", episode, positions))
+      .slice(0, RESUMABLE);
+  }, [recent, episodes, positions]);
 
   const navigate = useNavigate();
   const open = useCallback(
-    (episodeNumber: number) => {
-      void navigate({ to: "/watch/$episodeId", params: { episodeId: String(episodeNumber) } });
+    (episodeNumber: number, card: HTMLElement) => {
+      const byKeyboard = card.matches(":focus-visible");
+
+      void openEpisode(episodeNumber, async () => {
+        await navigate({
+          to: "/watch/$episodeId",
+          params: { episodeId: String(episodeNumber) },
+          state: playFrom(episodeNumber),
+        });
+
+        // The card went with the list: carry on from what it opened.
+        if (byKeyboard) {
+          document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+        }
+      });
     },
     [navigate],
   );
@@ -119,84 +160,79 @@ export const EpisodesPanel = ({ shown, playing }: EpisodesPanelProps) => {
   const [nothing, hint] = NOTHING[filter];
 
   return (
-    <section
-      ref={panelRef}
-      aria-label="All episodes"
-      data-shown={shown}
-      data-scroll-restoration-id="episodes"
-      className="panel-scroll panel-browse pb-10"
-    >
-      <div ref={barRef} className="episodes-bar">
-        <div className="year-bar">
-          <PillGroup
-            label="Jump to a year"
-            options={years.map(([value]) => ({ value, label: String(value) }))}
-            value={year}
-            onChange={jump}
-            className="year-strip"
-          />
+    <>
+      <section
+        ref={panelRef}
+        aria-label="All episodes"
+        tabIndex={-1}
+        data-shown={shown}
+        data-scroll-restoration-id="episodes"
+        className="panel-scroll panel-browse pb-10 outline-none"
+      >
+        <div ref={barRef} className="episodes-bar">
+          <div className="year-bar">
+            <PillGroup
+              label="Jump to a year"
+              options={listed.map(([value]) => ({ value, label: String(value) }))}
+              value={year}
+              onChange={jump}
+              className="year-strip"
+            />
+          </div>
+          <EpisodeFilter onPick={picked} />
         </div>
-        <PillGroup
-          label="Show"
-          options={FILTERS}
-          value={filter}
-          onChange={(next) => {
-            episodeFilter.set(next);
-            setPositions(currentPositions());
-
-            if (panelRef.current) {
-              scrollerOf(panelRef.current).scrollTop = 0;
-            }
-          }}
-          boxed
-        />
-      </div>
-      {isError && !episodes && (
-        <p className="px-2 pt-6 text-[15px]/[1.5] text-secondary">
-          The episode list didn’t load.{" "}
-          <button
-            type="button"
-            className="cursor-pointer font-medium text-ink underline underline-offset-3"
-            onClick={() => {
-              void refetch();
-            }}
-          >
-            Try again
-          </button>
-        </p>
-      )}
-      {!episodes && !isError && (
-        <div className="episode-wall pt-4">
-          {SKELETONS.map((key) => (
-            <EpisodeCardSkeleton key={key} />
-          ))}
-        </div>
-      )}
-      {episodes && years.length === 0 && (
-        <p className="px-2 pt-6 text-[23px]/[1.15] font-semibold tracking-[-0.03em] text-balance">
-          {nothing} <span className="text-muted">{hint}</span>
-        </p>
-      )}
-      {listed.map(([label, inYear]) => (
-        <section key={label} aria-label={String(label)}>
-          <h2
-            data-year={label}
-            className="px-2 pt-5.5 pb-2.5 text-[25px] font-semibold tracking-[-0.035em] tabular-nums mobile:pt-4.5 mobile:pb-2"
-          >
-            {label}
-          </h2>
-          <div className="episode-wall">
-            {inYear.map((episode) => (
-              <EpisodeCard
-                key={episode.episodeNumber}
-                episode={episode}
-                playing={episode.episodeNumber === playing}
-                onOpen={open}
-              />
+        {isError && !episodes && (
+          <p className="px-2 pt-6 text-[15px]/[1.5] text-secondary">
+            The episode list didn’t load.{" "}
+            <button
+              type="button"
+              className="cursor-pointer font-medium text-ink underline underline-offset-3"
+              onClick={() => {
+                void refetch();
+              }}
+            >
+              Try again
+            </button>
+          </p>
+        )}
+        {!episodes && !isError && (
+          <div className="episode-wall pt-4">
+            {SKELETONS.map((key) => (
+              <EpisodeCardSkeleton key={key} />
             ))}
           </div>
-        </section>
-      ))}
-    </section>
+        )}
+        {episodes && listed.length === 0 && (
+          <p className="px-2 pt-6 text-[23px]/[1.15] font-semibold tracking-[-0.03em] text-balance">
+            {nothing} <span className="text-muted">{hint}</span>
+          </p>
+        )}
+        {resumable.length > 0 && (
+          <section aria-label="Continue watching" hidden={filter !== "all"}>
+            <h2 className={headingStyles}>Continue watching</h2>
+            <div className="episode-wall episode-row">
+              {resumable.map((episode) => (
+                <EpisodeCard
+                  key={episode.episodeNumber}
+                  episode={episode}
+                  playing={episode.episodeNumber === playing}
+                  onOpen={open}
+                  resume
+                />
+              ))}
+            </div>
+          </section>
+        )}
+        {listed.map(([label, inYear]) => (
+          <section key={label} aria-label={String(label)}>
+            <h2 data-year={label} className={headingStyles}>
+              {label}
+            </h2>
+            <YearWall year={label} episodes={inYear} playing={playing} onOpen={open} />
+          </section>
+        ))}
+      </section>
+      <Scrollbar scrollRef={panelRef} shown={shown} className="scrollbar-browse" />
+    </>
   );
 };

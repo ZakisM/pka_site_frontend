@@ -11,7 +11,11 @@ interface PillGroupProps<T extends string | number> {
   className?: string;
 }
 
-/** Choices in a row, with a white pill that slides to the one picked. */
+/**
+ * Choices in a row, with a white pill that slides to the one picked. Its two
+ * edges each move by transform alone (.pill-start and .pill-end in styles.css),
+ * so it slides on smoothly while the page is busy with what was picked.
+ */
 export const PillGroup = <T extends string | number>({
   label,
   options,
@@ -21,24 +25,32 @@ export const PillGroup = <T extends string | number>({
   className = "",
 }: PillGroupProps<T>) => {
   const groupRef = useRef<HTMLFieldSetElement | null>(null);
-  const pillRef = useRef<HTMLSpanElement | null>(null);
+  const trackRef = useRef<HTMLSpanElement | null>(null);
+  const startRef = useRef<HTMLSpanElement | null>(null);
+  const endRef = useRef<HTMLSpanElement | null>(null);
 
   useLayoutEffect(() => {
     const group = groupRef.current;
-    const pill = pillRef.current;
+    const track = trackRef.current;
+    const start = startRef.current;
+    const end = endRef.current;
 
-    if (!group || !pill) {
+    if (!group || !track || !start || !end) {
       return;
     }
 
     const place = () => {
       const picked = group.querySelector<HTMLElement>("[aria-pressed='true']");
 
-      pill.hidden = picked === null;
+      track.hidden = picked === null;
 
       if (picked && picked.offsetWidth > 0) {
-        pill.style.width = `${picked.offsetWidth}px`;
-        pill.style.transform = `translateX(${picked.offsetLeft}px)`;
+        const last = group.querySelector<HTMLElement>("button:last-of-type") ?? picked;
+
+        // As long as the row, which can be wider than what shows of it.
+        track.style.width = `${last.offsetLeft + last.offsetWidth}px`;
+        start.style.transform = `translateX(${picked.offsetLeft}px)`;
+        end.style.transform = `translateX(${picked.offsetWidth}px)`;
       }
 
       return picked;
@@ -69,18 +81,25 @@ export const PillGroup = <T extends string | number>({
       aria-label={label}
       className={`relative flex min-w-0 ${boxed ? "shrink-0 rounded-xl bg-white/8 p-[3px]" : ""} ${className}`}
     >
-      <span ref={pillRef} aria-hidden className={`pill left-0 ${boxed ? "inset-y-[3px]" : "inset-y-0"}`} />
+      <span ref={trackRef} aria-hidden className={`pill-track ${boxed ? "inset-y-[3px]" : "inset-y-0"}`}>
+        <span ref={startRef} className="pill-start">
+          <span ref={endRef} className="pill-end" />
+        </span>
+      </span>
+      {/* The one picked is a layer of its own (will-change): Safari drew the pill, which is one, over its words. */}
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
-          className={`relative shrink-0 cursor-pointer rounded-[10px] px-2.5 font-medium whitespace-nowrap tabular-nums text-white/77 transition-colors duration-200 hover:text-ink aria-pressed:font-semibold aria-pressed:text-on-white ${
+          className={`relative shrink-0 cursor-pointer rounded-[10px] px-2.5 font-medium whitespace-nowrap tabular-nums text-white/77 transition-colors duration-200 hover:text-ink aria-pressed:font-semibold aria-pressed:text-on-white aria-pressed:will-change-transform ${
             boxed ? "h-8.5 mobile:h-10 mobile:flex-1" : "h-9.5 mobile:h-11 mobile:px-3.5"
           }`}
           onClick={() => onChange(option.value)}
         >
-          {option.label}
+          <span className="pill-label" data-label={option.label}>
+            {option.label}
+          </span>
         </button>
       ))}
     </fieldset>

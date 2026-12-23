@@ -67,7 +67,7 @@ const momentsOf = (episode: number) =>
     uploadDate: uploadDateOf(episode),
   }));
 
-const summaryOf = (episode: number) => ({
+export const summaryOf = (episode: number) => ({
   episodeNumber: episode,
   uploadDate: uploadDateOf(episode),
   title: `The one with guest number ${episode}`,

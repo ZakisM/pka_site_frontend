@@ -1,3 +1,6 @@
+/** What has gone is kept on the page this long, to be seen to go: longer than the stage takes to change shape. */
+export const SEEN_TO_GO_MS = 700;
+
 export const reducedMotion = () => globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Smooth, unless the viewer has asked their system for less motion. */

@@ -2,8 +2,8 @@ import { HTTPError, isUnreachable } from "@/lib/api";
 import { Link } from "@tanstack/react-router";
 
 // The API answered, and the thing asked for doesn't exist: an old or mistyped
-// episode link, not an outage.
-const isNotFound = (error: Error) => error instanceof HTTPError && error.response.status === 404;
+// episode link (400 for one that isn't a number), not an outage.
+const isNotFound = (error: Error) => error instanceof HTTPError && [400, 404].includes(error.response.status);
 
 // The API answered with an error, or nothing useful came back: usually the
 // backend is down and the SPA fallback HTML came back instead of JSON.
@@ -26,7 +26,7 @@ export const ErrorPage = ({ error: thrown }: { error: unknown }) => {
           The link may be mistyped, or point to an episode that has been removed.
         </p>
         <div className="flex gap-2.5 pt-[22px]">
-          <Link className={actionStyles} to="/" search={{ browse: true }}>
+          <Link className={actionStyles} to="/" search={{}}>
             All episodes
           </Link>
         </div>
@@ -48,11 +48,13 @@ export const ErrorPage = ({ error: thrown }: { error: unknown }) => {
         <button type="button" className={actionStyles} onClick={() => globalThis.location.reload()}>
           Try again
         </button>
-        <Link className={actionStyles} to="/" search={{ browse: true }}>
+        <Link className={actionStyles} to="/" search={{}}>
           All episodes
         </Link>
       </div>
-      {unreachable && <p className="max-w-[520px] pt-5 text-[13px] text-muted">{error.message}</p>}
+      {unreachable && error instanceof HTTPError && (
+        <p className="max-w-[520px] pt-5 text-[13px] text-muted">{error.message}</p>
+      )}
     </div>
   );
 };

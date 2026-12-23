@@ -68,6 +68,7 @@
   html {
     background: var(--color-bg);
     color-scheme: dark;
+    scrollbar-color: rgb(255 255 255 / 0.26) transparent;
     --header-h: 76px;
     --pad: 32px;
     --gap: 28px;
@@ -135,6 +136,14 @@
 }
 
 /* A raised surface: a sheet of light with a brighter top edge. */
+/* Worked out once, on the stage: `cqw` in it would otherwise mean the width of
+   whichever container it is used in. */
+@property --video-h {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 200px;
+}
+
 @utility glass {
   background-color: rgb(255 255 255 / 0.07);
   box-shadow:
@@ -214,7 +223,7 @@
     overflow: hidden;
   }
 
-  .ambient canvas {
+  .blur-layers canvas {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -224,7 +233,7 @@
     transition: opacity 1.4s;
   }
 
-  .ambient canvas[data-loaded] {
+  .blur-layers canvas[data-loaded] {
     opacity: 1;
   }
 
@@ -330,6 +339,68 @@
     }
   }
 
+  /* The page runs out behind the bar rather than being cut across by it. */
+  .app-tabs::before {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: -1;
+    height: calc(104px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--color-bg) 62%);
+    content: "";
+    pointer-events: none;
+
+    @media (max-height: 479.98px) {
+      display: none;
+    }
+  }
+
+  .app-tabs::after {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: inherit;
+    box-shadow: inherit;
+    content: "";
+  }
+
+  /* On the header's own edges: three short sections, and the long one under. */
+  .about-page {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    max-width: calc(var(--video-max) + var(--rail) + var(--gap) + var(--pad) * 2);
+    margin-inline: auto;
+    padding: 12px var(--pad) 48px;
+
+    & > h1,
+    & > .about-stored {
+      grid-column: 1 / -1;
+    }
+
+    & > h1 {
+      margin-bottom: 8px;
+    }
+
+    & ul {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 40px;
+    }
+
+    @media (max-width: 899.98px) {
+      grid-template-columns: minmax(0, 1fr);
+
+      & ul {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @variant mobile {
+      padding-bottom: 120px;
+    }
+  }
+
   /* ---- Stage ----
      Every length follows from which panel is showing. They change at once;
      stage/useStageMotion makes the change one movement, without transitions
@@ -337,6 +408,9 @@
 
   .stage-box {
     container-type: inline-size;
+    /* A list leaving slides out past the edge (stage/panelSwap). It would widen
+       the page as it went, which draws all of it again on every frame. */
+    overflow-x: clip;
   }
 
   .stage {
@@ -344,7 +418,7 @@
     --side: var(--rail);
     --video: calc(var(--in) - var(--gap) - var(--side));
     --tall: calc(100dvh - var(--header-h) - 32px);
-    --panel-h: calc(var(--video) * 9 / 16);
+    --panel-h: var(--tall);
     /* The episode list's width, which it keeps while hidden. */
     --browse: calc(var(--in) - var(--gap) - clamp(356px, 27cqw, 440px));
 
@@ -355,15 +429,14 @@
     padding: 4px 0 28px;
   }
 
-  .stage[data-panel="search"] {
-    --side: max(var(--rail), min(540px, var(--in) * 0.42));
-    --panel-h: var(--tall);
+  /* Results, once one is playing. */
+  .stage[data-panel="results"] {
+    --side: min(max(var(--rail), min(540px, var(--in) * 0.42)), var(--in) - var(--gap) - 356px);
   }
 
   /* Leaves YouTube's player at least 356px, so it is never under 200px tall. */
-  .stage[data-panel="browse"] {
+  .stage:is([data-panel="browse"], [data-panel="search"]) {
     --side: var(--browse);
-    --panel-h: var(--tall);
   }
 
   .stage-video,
@@ -372,33 +445,141 @@
     transform-origin: 0 0;
   }
 
-  .stage[data-panel="moments"] .stage-bar {
-    width: var(--in);
-  }
-
   .stage-frame {
     position: relative;
     aspect-ratio: 16 / 9;
-    background: #000;
-    box-shadow:
-      0 30px 90px -20px rgb(0 0 0 / 0.8),
-      0 0 0 1px rgb(255 255 255 / 0.07);
   }
 
-  /* A picture is landing here (lib/flight): nothing may cover the player, so
-     it is put away until the picture has gone. */
-  .stage-frame[data-landing] > * {
-    visibility: hidden;
-  }
-
-  .flight {
-    position: fixed;
+  /* The size it is given (stage/useStageMotion), and this one until then. */
+  .stage-player {
+    position: absolute;
     top: 0;
     left: 0;
-    z-index: 50;
-    max-width: none;
-    object-fit: cover;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    transform-origin: 0 0;
+    view-transition-name: player;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.07);
+
+    @variant mobile {
+      box-shadow: none;
+    }
+  }
+
+  .stage-shadow {
+    position: absolute;
+    inset: 0;
+    box-shadow: 0 30px 90px -20px rgb(0 0 0 / 0.8);
+    transform-origin: 0 0;
+
+    @variant mobile {
+      display: none;
+    }
+  }
+
+  /* The episode's colours in the player's frame, behind it: what one video
+     fades out to, and the next one in from. */
+  .stage-blur {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .stage-blur canvas {
+    transition-duration: 0.35s;
+  }
+
+  /* Behind the player, to be seen until that has the video. */
+  .player-loader {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: grid;
+    place-items: center;
     pointer-events: none;
+    /* A moment late, so that a quick one doesn't flash it. */
+    transition: opacity 0.2s 0.15s;
+  }
+
+  .player-loader[data-idle] {
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 0.2s,
+      visibility 0s 0.2s;
+  }
+
+  /* Light coming and going in the episode's colours. Not a ring: YouTube's own
+     may follow, and two in a row look like a mistake. */
+  .player-glow {
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(closest-side, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.1) 50%, transparent);
+    animation: glow 1.1s ease-in-out infinite alternate;
+  }
+
+  .player-loader[data-idle] .player-glow {
+    animation: none;
+  }
+
+  /* Transparent until it has the video to show. */
+  .player-host {
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    /* Gone before YouTube has cleared the last video to black. */
+    transition: opacity 0.16s linear;
+  }
+
+  .player-host[data-revealed] {
+    opacity: 1;
+    transition: opacity 0.4s ease-out;
+  }
+
+  /* Out of the player's way: over the end of the page, above the tabs. */
+  .notice {
+    position: fixed;
+    inset: auto 16px calc(20px + env(safe-area-inset-bottom)) 16px;
+    z-index: 45;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+
+    @variant mobile {
+      bottom: calc(86px + env(safe-area-inset-bottom));
+    }
+
+    /* A phone on its side: the video reaches down to it, and nothing may cover
+       the player. Over the panel instead. */
+    @variant desktop {
+      @media (max-height: 559.98px) {
+        right: var(--pad);
+        left: auto;
+        width: var(--rail);
+      }
+    }
+  }
+
+  .notice[data-gone] {
+    opacity: 0;
+    transition: opacity 0.18s ease-out;
+  }
+
+  .notice-card {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 440px;
+    padding: 8px 8px 8px 16px;
+    border-radius: 16px;
+    background: #2a2b2e;
+    box-shadow:
+      0 10px 34px rgb(0 0 0 / 0.55),
+      inset 0 0 0 1px rgb(255 255 255 / 0.09),
+      inset 0 1px 0 rgb(255 255 255 / 0.1);
+    pointer-events: auto;
   }
 
   /* Over the shadow the video casts, which otherwise greys the title. */
@@ -420,6 +601,13 @@
     gap: 14px 24px;
   }
 
+  /* A copy of how it was, fading out (stage/barSwap). */
+  .episode-bar[data-was] {
+    position: absolute;
+    top: 22px;
+    left: 0;
+  }
+
   .episode-title {
     font-size: clamp(27px, 2.7vw, 42px);
     font-weight: 600;
@@ -435,7 +623,7 @@
     letter-spacing: -0.035em;
   }
 
-  .stage[data-panel="browse"] .episode-title {
+  .stage:is([data-panel="browse"], [data-panel="search"]) .episode-title {
     font-size: 20px;
     line-height: 1.2;
     letter-spacing: -0.03em;
@@ -448,27 +636,33 @@
     padding-top: 2px;
   }
 
-  .stage[data-panel="browse"] .episode-controls {
+  .stage:is([data-panel="browse"], [data-panel="search"]) .episode-controls {
     display: none;
   }
 
   /* As tall as the panel beside it. */
-  .stage[data-panel="browse"] .stage-bar {
+  .stage:is([data-panel="browse"], [data-panel="search"]) .stage-bar {
     display: flex;
     flex-direction: column;
     height: calc(var(--tall) - var(--video) * 9 / 16);
   }
 
-  /* Rows that don't fit wrap into a second column, out of sight, so none is
-     ever cut in half. */
-  .up-next {
+  /* The whole timeline, down to where the panel beside it ends. */
+  .timeline {
+    position: relative;
     display: flex;
-    flex-flow: column wrap;
+    flex: 1;
+    flex-direction: column;
     min-height: 0;
     margin-top: 20px;
-    padding: 8px;
-    overflow: hidden;
     border-radius: 16px;
+    /* After the row of other episodes, which leaves this place to it. */
+    animation-delay: 0.12s;
+
+    /* No room for a list under the video: a phone on its side. */
+    @media (max-height: 559.98px) {
+      display: none;
+    }
   }
 
   .stage-panel {
@@ -497,15 +691,63 @@
   }
 
   .stage-related {
-    margin: 30px -10px 0;
+    width: calc(var(--video) + 20px);
+    margin: 26px -10px 0;
   }
 
-  /* What the panel can hold, one over another. */
+  /* Out of the way, until it is seen to go (stage/barSwap). */
+  .timeline[data-gone] {
+    position: absolute;
+    margin: 0;
+    visibility: hidden;
+    animation: none;
+  }
+
+  /* As wide as it was, so that it goes as it is (stage/relatedRow). */
+  .stage-related[data-away] {
+    position: absolute;
+    top: 0;
+    width: calc(var(--in) - var(--gap) - var(--rail) + 20px);
+    margin-top: 0;
+    visibility: hidden;
+
+    @variant mobile {
+      display: none;
+    }
+  }
+
+  .panel-tabs {
+    position: absolute;
+    inset: 8px 12px auto;
+    z-index: 6;
+    display: flex;
+    gap: 8px;
+    animation: pka-fade-in 0.3s 0.06s ease-out both;
+
+    &[data-gone] {
+      animation: pka-fade-out 0.1s linear both;
+
+      @variant mobile {
+        display: none;
+      }
+    }
+  }
+
+  .panel-tabs > fieldset > button {
+    flex: 1;
+  }
+
+  .stage[data-panel="results"] :is(.panel-layer, .panel-scroll:not(.panel-browse)) {
+    top: 56px;
+  }
+
+  /* What the panel can hold, one over another. Never fade one from here: they
+     are animated by stage/panelSwap, and Safari stops that for any animation or
+     transition on the same element, leaving the panel blank until the end. */
   .panel-layer,
   .panel-scroll {
     position: absolute;
     inset: 0;
-    transition: opacity 0.25s;
   }
 
   .panel-layer {
@@ -513,10 +755,65 @@
     flex-direction: column;
   }
 
+  /* As wide as they are beside the video, while a list has their place: they
+     don't wrap anew each time it opens. */
+  .stage:is([data-panel="browse"], [data-panel="search"]) .panel-layer {
+    @variant desktop {
+      left: auto;
+      width: var(--rail);
+    }
+  }
+
   .panel-scroll {
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
+  }
+
+  /* ui/Scrollbar, over the panel's edge, clear of where rows fade out. */
+  .scrollbar {
+    position: absolute;
+    inset: 12px 0 12px auto;
+    z-index: 4;
+    width: 12px;
+    pointer-events: none;
+
+    &[data-shown="false"] {
+      display: none;
+    }
+
+    @variant mobile {
+      display: none;
+    }
+  }
+
+  .stage[data-panel="results"] .panel-slide > .scrollbar:not(.scrollbar-browse) {
+    top: 60px;
+  }
+
+  /* Under the bar that stays at its top. */
+  .scrollbar-browse {
+    top: 74px;
+  }
+
+  .scrollbar-thumb {
+    transform-origin: 0 0;
+    width: 100%;
+    pointer-events: auto;
+    touch-action: none;
+
+    &::before {
+      position: absolute;
+      inset: 0 3px;
+      border-radius: 3px;
+      background: rgb(255 255 255 / 0.26);
+      content: "";
+      transition: background 0.15s;
+    }
+
+    &:is(:hover, [data-grabbed])::before {
+      background: rgb(255 255 255 / 0.55);
+    }
   }
 
   /* Hundreds of cards: never laid out again for a panel they aren't in. Nor
@@ -537,26 +834,38 @@
   .panel-scroll[data-shown="false"] {
     visibility: hidden;
     opacity: 0;
-    transition:
-      opacity 0.2s,
-      visibility 0s 0.2s;
+  }
+
+  /* Seen to go, by an animation (stage/panelSwap). */
+  .stage [data-leaving] {
+    visibility: visible;
   }
 
   .panel-in {
     animation: pka-fade-in 0.3s 0.06s ease-out both;
   }
 
+  .panel-scroll.panel-in {
+    @variant desktop {
+      animation: none;
+    }
+  }
+
   /* Rows run out under the panel's edges rather than being cut by them. */
-  .panel-fade,
-  .moments {
+  .panel-fade {
     mask: linear-gradient(transparent, #000 24px, #000 calc(100% - 44px), transparent);
+  }
+
+  /* No deeper than the padding, or it greys the first row's highlight. */
+  .moments {
+    mask: linear-gradient(transparent, #000 14px, #000 calc(100% - 44px), transparent);
   }
 
   .moments {
     position: relative;
     flex: 1;
     min-height: 0;
-    padding: 14px 8px 34px;
+    padding: 14px 12px 34px;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
@@ -573,6 +882,92 @@
       transform 0.5s var(--ease-spring),
       width 0.4s var(--ease-stage),
       height 0.4s var(--ease-stage);
+  }
+
+  .pill[data-still],
+  .pill[data-still] > .playing-rows {
+    transition: none;
+  }
+
+  /* Over the rows, with its own dark copy of them (watch/PlayingPill). */
+  .playing-pill {
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  .playing-rows {
+    position: relative;
+    transition: transform 0.5s var(--ease-spring);
+
+    & .moment {
+      color: var(--color-on-white);
+      transition: none;
+    }
+
+    & .moment time {
+      color: rgb(16 17 20 / 0.7);
+      transition: none;
+    }
+
+    & .moment[data-current] {
+      font-weight: 600;
+    }
+
+    & [data-text]::before {
+      content: attr(data-text);
+    }
+  }
+
+  /* Somewhere else in the episode: with the list (watch/glideScroll). */
+  .moments[data-far] > .pill,
+  .moments[data-far] .playing-rows {
+    transition-duration: var(--glide);
+    transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  /* The sliding pill of ui/PillGroup. Animating a width needs the main thread,
+     which is busy just then: instead, one box is cut off at the pill's start,
+     and the white one in it ends where the pill does. Both only translate. */
+  .pill-track {
+    position: absolute;
+    left: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .pill-start,
+  .pill-end {
+    position: absolute;
+    inset-block: 0;
+    width: 1000px;
+    transition: transform 0.4s var(--ease-stage);
+    will-change: transform;
+  }
+
+  .pill-start {
+    left: 0;
+    overflow: hidden;
+    border-radius: 10px 0 0 10px;
+  }
+
+  .pill-end {
+    right: 100%;
+    border-radius: 0 10px 10px 0;
+    background: #fff;
+  }
+
+  /* As wide as it is in bold, so that picking it moves nothing. */
+  .pill-label {
+    display: inline-grid;
+    justify-items: center;
+  }
+
+  .pill-label::after {
+    content: attr(data-label) / "";
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 600;
   }
 
   .moment {
@@ -626,8 +1021,39 @@
     }
   }
 
-  .up-next .moment {
-    flex-shrink: 0;
+  /* Dark only where the white covers it, which the highlight sees to. */
+  .moments > .moment[data-active] {
+    color: var(--color-ink);
+
+    & time {
+      color: var(--color-muted);
+    }
+  }
+
+  /* The usual yellow can't be read on white. */
+  .moment-hit[data-active] mark,
+  .playing-rows mark {
+    color: #b42318;
+  }
+
+  /* Clear of the years over the list. */
+  .episode-card {
+    scroll-margin-top: 112px;
+
+    @variant mobile {
+      scroll-margin-top: calc(var(--under-video) + 68px);
+    }
+  }
+
+  /* Thousands can be loaded. Well out of sight (search/farAway), one is left out of all the work, and
+     stands in at the height it had: first seen at its real one, so that the
+     list never moves under the reader or loses its place. */
+  .result-group {
+    contain-intrinsic-height: auto 200px;
+
+    &[data-far] {
+      content-visibility: auto;
+    }
   }
 
   .moment-hit {
@@ -637,13 +1063,8 @@
       background: #fff;
     }
 
-    &[data-active] mark {
-      color: #b42318;
-    }
-
     @variant mobile {
-      scroll-margin-top: calc(var(--under-video) + 8px);
-      scroll-margin-bottom: 96px;
+      scroll-margin-block: calc(var(--under-video) + 8px) calc(104px + env(safe-area-inset-bottom));
     }
   }
 
@@ -674,6 +1095,19 @@
     }
   }
 
+  /* Three choices, in as little as 200px. */
+  .episodes-bar > fieldset {
+    max-width: 100%;
+
+    @container browse (max-width: 320px) {
+      & > button {
+        flex: 1 1 auto;
+        padding-inline: 3px;
+        font-size: 12px;
+      }
+    }
+  }
+
   .year-bar {
     min-width: 0;
     max-width: 100%;
@@ -683,12 +1117,10 @@
     max-width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
-
-    /* The years don't all fit: fade at the edge, to say there are more. */
-    @container browse (max-width: 640px) {
-      padding-right: 40px;
-      mask: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
-    }
+    /* Fades at the edge, to say there are more. The room at the end is so the
+       last year scrolls clear of it, and so nothing fades when they all fit. */
+    padding-right: 44px;
+    mask: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
   }
 
   /* The columns are counted here, not by auto-fill, so a card's height is known
@@ -697,6 +1129,8 @@
   .panel-browse {
     --cols: 2;
     --card-gap: 4px;
+    /* Three lines of title and one of facts. */
+    --words: 76px;
 
     container: browse / inline-size;
     padding-inline: 14px;
@@ -732,17 +1166,62 @@
     }
   }
 
-  .episode-card {
+  /* As tall as a whole year, so that the scrollbar, a jump to a year and going
+     back to a place are right whichever cards are there (browse/useWindow). */
+  .episode-wall-full {
+    /* Cards come and go in place: there is nothing for the browser to correct. */
+    overflow-anchor: none;
     --card: calc((100cqw - var(--card-gap) * (var(--cols) - 1)) / var(--cols));
-    /* Three lines of title and one of facts. (The size below leaves out padding.) */
-    --words: 76px;
+    --row: calc((var(--card) - 16px) * 9 / 16 + 30px + var(--words));
 
-    contain-intrinsic-height: calc((var(--card) - 16px) * 9 / 16 + 10px + var(--words));
-    content-visibility: auto;
+    align-content: start;
+    grid-auto-rows: var(--row);
+    height: calc(round(up, var(--count) / var(--cols), 1) * (var(--row) + var(--card-gap)) - var(--card-gap));
+    padding-top: calc(var(--skipped) * (var(--row) + var(--card-gap)));
+  }
+
+  .episode-card {
+    /* Not a utility, which would win over .episode-row hiding it. */
+    display: flex;
   }
 
   .episode-words {
     height: var(--words);
+  }
+
+  /* One row, however many columns there are: the rest is under Unfinished. */
+  .episode-row > :nth-child(n + 3) {
+    display: none;
+  }
+
+  @container browse (min-width: 540px) {
+    .episode-row > :nth-child(3) {
+      display: flex;
+    }
+  }
+
+  @container browse (min-width: 760px) {
+    .episode-row > :nth-child(4) {
+      display: flex;
+    }
+  }
+
+  @container browse (min-width: 992px) {
+    .episode-row > :nth-child(5) {
+      display: flex;
+    }
+  }
+
+  @container browse (min-width: 1192px) {
+    .episode-row > :nth-child(6) {
+      display: flex;
+    }
+  }
+
+  @container browse (min-width: 1392px) {
+    .episode-row > :nth-child(7) {
+      display: flex;
+    }
   }
 
   /* ---- Stacked: the video stays, and everything else changes beneath it ---- */
@@ -788,7 +1267,6 @@
       height: var(--video-h);
       margin-inline: auto;
       aspect-ratio: auto;
-      box-shadow: none;
     }
 
     .stage .stage-bar {
@@ -893,8 +1371,26 @@
       padding: 8px;
     }
 
+    .stage[data-panel="results"] .stage-related {
+      display: none;
+    }
+
     .stage-related {
+      width: auto;
       margin: 30px calc(var(--pad) - 10px) 0;
+    }
+
+    .panel-tabs {
+      position: sticky;
+      top: var(--under-video);
+      padding: 8px;
+      border-radius: 18px 18px 0 0;
+      background: var(--color-bg);
+      box-shadow: 0 1px 0 rgb(255 255 255 / 0.09);
+    }
+
+    .stage[data-panel="results"] :is(.panel-layer, .panel-scroll:not(.panel-browse)) {
+      top: auto;
     }
 
     /* Only the years stay in view; the filter goes with the page. */
@@ -915,7 +1411,7 @@
 
     .year-strip {
       max-width: none;
-      padding-inline: calc(var(--pad) - 8px);
+      padding-left: calc(var(--pad) - 8px);
     }
 
     .episodes-bar > fieldset {
@@ -925,9 +1421,7 @@
   }
 }
 
-/* PKA Index loading states, from pka_index_brand_assets/loaders/pka-loaders.css.
-   Pure CSS: no runtime, no images. Wired to the theme tokens rather than the
-   pack's literals so there is one source of truth for the red. */
+/* What shows while something loads (ui/Loaders). */
 @layer components {
   .pka-scan {
     position: relative;
@@ -942,59 +1436,19 @@
     top: 0;
     bottom: 0;
     width: 38%;
-    background: var(--color-primary);
+    background: rgb(255 255 255 / 0.9);
     animation: pka-scan 1.15s cubic-bezier(0.65, 0, 0.35, 1) infinite;
   }
 
-  /* The general-purpose spinner: three timecode ticks pulsing out of phase.
-     Size it by setting the height; the bars scale to it. */
-  .pka-ticks {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    height: 16px;
-  }
-
-  .pka-ticks > i {
+  .spinner {
     display: block;
-    width: 3px;
-    height: 100%;
-    background: var(--color-primary);
-    animation: pka-tick 0.9s ease-in-out infinite;
-  }
-
-  .pka-ticks > i:nth-child(2) {
-    animation-delay: 0.15s;
-  }
-
-  .pka-ticks > i:nth-child(3) {
-    animation-delay: 0.3s;
-  }
-
-  .pka-ticks--lg {
-    height: 24px;
-    gap: 4px;
-  }
-
-  .pka-ticks--lg > i {
-    width: 4px;
-  }
-
-  .pka-ticks--sm {
-    height: 12px;
-    gap: 2px;
-  }
-
-  .pka-ticks--sm > i {
-    width: 2px;
-  }
-
-  .pka-ticks--muted > i {
-    background: var(--color-muted);
-  }
-
-  .pka-ticks--dim > i {
-    background: var(--color-dim);
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid rgb(255 255 255 / 0.16);
+    border-top-color: rgb(255 255 255 / 0.92);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
   }
 
   /* Skeletons hold the real column positions so nothing jumps when data
@@ -1018,14 +1472,6 @@
     animation: pka-sweep 1.5s ease-in-out infinite;
     animation-delay: var(--d, 0s);
   }
-
-  .pka-caret {
-    display: inline-block;
-    width: 2px;
-    height: 1em;
-    background: var(--color-primary);
-    animation: pka-blink 1.06s steps(1) infinite;
-  }
 }
 
 @keyframes pka-scan {
@@ -1048,14 +1494,27 @@
   }
 }
 
-@keyframes pka-tick {
-  0%,
-  100% {
-    transform: scaleY(0.32);
+@keyframes glow {
+  from {
+    opacity: 0.15;
+    transform: scale(0.75);
   }
 
-  50% {
-    transform: scaleY(1);
+  to {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes pka-fade-out {
+  to {
+    opacity: 0;
   }
 }
 
@@ -1069,28 +1528,61 @@
   }
 }
 
-@keyframes pka-blink {
+/* Of the page, only the player is pictured, and stage/useStageMotion moves it:
+   the live one fades in over the picture, so neither is ever seen through. */
+:root {
+  view-transition-name: none;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+/* As long as the rest of the stage takes, and by the same curve. */
+::view-transition-group(player) {
+  transform: none;
+  transform-origin: 0 0;
+  translate: var(--player-at);
+  animation: player-move 0.48s cubic-bezier(0.22, 0.9, 0.28, 1) both;
+}
+
+::view-transition-old(player),
+::view-transition-new(player) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+
+::view-transition-new(player) {
+  animation: player-blend 0.48s linear both;
+}
+
+@keyframes player-move {
+  from {
+    scale: var(--player-from);
+  }
+}
+
+@keyframes player-blend {
   0%,
-  49% {
-    opacity: 1;
+  12% {
+    opacity: 0;
   }
 
-  50%,
-  100% {
-    opacity: 0.12;
+  42% {
+    opacity: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pka-scan::after,
-  .pka-ticks > i,
-  .pka-sk::after,
-  .pka-caret,
-  .animate-fade-in {
-    animation: none;
+  .panel-tabs[data-gone] {
+    display: none;
   }
 
-  .pka-ticks > i {
-    transform: scaleY(0.66);
+  .pka-scan::after,
+  .player-glow,
+  .spinner,
+  .pka-sk::after,
+  .animate-fade-in {
+    animation: none;
   }
 }

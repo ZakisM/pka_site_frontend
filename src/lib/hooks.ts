@@ -1,18 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { isStacked } from "./layout";
-
-// Trails a fast-changing value so effects downstream fire once it settles.
-export const useDebounced = <T>(value: T, delayMs: number) => {
-  const [debounced, setDebounced] = useState(value);
-
-  useEffect(() => {
-    const timerId = setTimeout(() => setDebounced(value), delayMs);
-
-    return () => clearTimeout(timerId);
-  }, [value, delayMs]);
-
-  return debounced;
-};
 
 /**
  * A ref for an element at the end of a list; `onReach` runs whenever it comes

@@ -26,10 +26,11 @@ const homeEpisode = async (queryClient: QueryClient) => {
 };
 
 export const Route = createFileRoute("/_stage/")({
-  // Nothing watched yet, so nothing to go back to: every episode, to pick from.
+  // Every episode, what was being watched first, beside the last one: that is
+  // what home is (usePanel), so its URL doesn't say it. Older links do.
   beforeLoad: ({ search }) => {
-    if (lastEpisode() === undefined && search.browse === undefined && search.q === undefined) {
-      throw redirect({ to: "/", search: { browse: true }, replace: true });
+    if (search.browse !== undefined) {
+      throw redirect({ to: "/", search: { q: search.q }, replace: true });
     }
   },
   loader: async ({ context }) => {

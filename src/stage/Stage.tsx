@@ -1,21 +1,31 @@
 import { displayTitle, numberBeside } from "@/lib/titles";
 import { markRecent, usePosition } from "@/player/watchHistory";
+import { playedVideo, startingOver } from "@/player/playerState";
+import { stageShown, useCloseSearch, usePanel, useStageShape, useToggleBrowse } from "@/lib/panels";
 import { useActiveMoment, useStartRequest } from "@/watch/useWatchState";
-import { useCloseSearch, usePanel, useToggleBrowse } from "@/lib/panels";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Ambient } from "./Ambient";
+import { useEffect, useRef, useState } from "react";
+import { Ambient } from "@/ui/Ambient";
+import { Blur } from "@/ui/Blur";
 import { EpisodeBar } from "@/watch/EpisodeBar";
 import { EpisodesPanel } from "@/browse/EpisodesPanel";
 import { MomentsRail } from "@/watch/MomentsRail";
+import { PanelTabs } from "./PanelTabs";
 import type { PkaEpisodeWithAll } from "@/lib/api";
 import { Player } from "@/player/Player";
 import { RelatedMoments } from "@/watch/RelatedMoments";
+import { SEEN_TO_GO_MS } from "@/lib/motion";
 import { SearchPanel } from "@/search/SearchPanel";
-import { UpNext } from "@/watch/UpNext";
-import { land } from "@/lib/flight";
-import { useMomentFilter } from "@/watch/useMomentFilter";
+import type { Tab } from "./PanelTabs";
+import { Timeline } from "@/watch/Timeline";
+import { isStacked } from "@/lib/layout";
+import { searchTerms } from "@/lib/searchTerms";
+import { thumbnailUrl } from "@/lib/youtube";
+import { useKeepPlace } from "./useKeepPlace";
+import { useLinger } from "@/lib/useLinger";
+import { useOnce } from "@/lib/useOnce";
 import { useSearch } from "@tanstack/react-router";
 import { useStageMotion } from "./useStageMotion";
+import { useStore } from "@/lib/store";
 
 // Esc closes the panel from anywhere. The search box and the moment filter
 // answer their own Esc, and mark it handled.
@@ -40,6 +50,11 @@ const useEscape = (panel: ReturnType<typeof usePanel>) => {
   }, [panel, closeSearch, toggleBrowse]);
 };
 
+const NO_TERMS: string[] = [];
+
+// Well after the first page has loaded.
+const READY_MS = 2500;
+
 interface StageProps {
   episode: PkaEpisodeWithAll;
   // Home shows the last episode, ready to go on with, but opening home is not
@@ -58,15 +73,27 @@ export const Stage = ({ episode, home, urlTimestamp }: StageProps) => {
   const episodeNumber = episode.episode.number;
 
   const panel = usePanel();
+  const shape = useStageShape();
+  // Whether the panel has most of the width, rather than the video.
+  const wide = shape === "browse" || shape === "search";
   const query = useSearch({ strict: false, select: (search) => search.q });
-  const position = usePosition(videoId);
+  const terms = query === undefined ? NO_TERMS : searchTerms(query);
+  const played = useStore(playedVideo) === videoId;
+  const saved = usePosition(videoId);
+  // A finished episode starts over, but is only marked so once it plays.
+  const position = useStore(startingOver) === videoId ? 0 : saved;
   const activeIndex = useActiveMoment(episode.events, position);
   const active = episode.events[activeIndex];
-  const start = useStartRequest(episodeNumber, urlTimestamp);
-  const filter = useMomentFilter(episodeNumber);
+  const start = useStartRequest(episodeNumber, lengthSeconds, urlTimestamp);
   const started = position >= 1;
 
   useEscape(panel);
+
+  useEffect(() => {
+    stageShown.set(true);
+
+    return () => stageShown.set(false);
+  }, []);
 
   useEffect(() => {
     if (!home || started) {
@@ -83,10 +110,25 @@ export const Stage = ({ episode, home, urlTimestamp }: StageProps) => {
     document.title = showing === undefined ? "PKA Index" : `${showing} · PKA Index`;
   }, [home, query, episodeNumber, title]);
 
-  // A picked episode's picture lands in the player's frame.
-  const frameRef = useRef<HTMLDivElement | null>(null);
+  // Beside a result that is playing: the results, or the episode it is from.
+  const [tab, setTab] = useState<Tab>("results");
 
-  useLayoutEffect(() => (frameRef.current ? land(episodeNumber, frameRef.current) : undefined), [episodeNumber]);
+  if (shape !== "results" && tab !== "results") {
+    setTab("results");
+  }
+
+  const showTab = (next: Tab) => {
+    setTab(next);
+
+    // The page is what scrolls: an episode starts at its top. (Results go back
+    // to where they were by themselves.)
+    if (next === "episode" && isStacked()) {
+      globalThis.scrollTo({ top: 0, behavior: "instant" });
+    }
+  };
+
+  const resultsShown = panel === "search" && tab === "results";
+  const momentsShown = panel === "moments" || (panel === "search" && tab === "episode");
 
   // Kept once opened, so it reopens at once and where it was left.
   const [browsed, setBrowsed] = useState(panel === "browse");
@@ -95,51 +137,72 @@ export const Stage = ({ episode, home, urlTimestamp }: StageProps) => {
     setBrowsed(true);
   }
 
+  // Likewise what is under the video, which goes and comes back with it.
+  const relatedOpened = useOnce(!wide);
+  const lastQuery = useLinger(query, SEEN_TO_GO_MS);
+
+  // Made ready while nothing else is going on, so that it opens at once.
+  useEffect(() => {
+    const timer = setTimeout(() => setBrowsed(true), READY_MS);
+
+    return () => clearTimeout(timer);
+  }, []);
+
   const stageRef = useRef<HTMLElement | null>(null);
 
-  // After the picture's landing above, which has to see where the frame ends up.
-  useStageMotion(stageRef, panel);
+  useStageMotion(stageRef, shape, tab);
+  useKeepPlace(stageRef);
 
   return (
     <>
       <Ambient videoId={videoId} fraction={started ? position / lengthSeconds : undefined} />
       <div className="stage-box">
-        <main ref={stageRef} className="stage" data-panel={panel}>
+        <main ref={stageRef} className="stage" data-panel={shape}>
           <div className="stage-video">
-            <div ref={frameRef} className="stage-frame">
-              <Player videoId={videoId} start={start} />
+            <div className="stage-frame">
+              <span aria-hidden className="stage-shadow" />
+              <div className="stage-player">
+                <Blur src={thumbnailUrl(videoId, "jpg")} dots={5} darken={0.45} className="stage-blur" />
+                <Player videoId={videoId} lengthSeconds={lengthSeconds} start={start} />
+              </div>
             </div>
           </div>
           <div className="stage-bar">
-            <EpisodeBar
-              key={episodeNumber}
-              episode={episode}
+            <EpisodeBar key={episodeNumber} episode={episode} position={position} activeIndex={activeIndex} />
+            <Timeline
+              episodeNumber={episodeNumber}
+              events={episode.events}
               activeIndex={activeIndex}
-              filter={filter}
-              momentsShown={panel === "moments"}
+              terms={terms}
+              shown={wide}
             />
-            {panel === "browse" && <UpNext events={episode.events} activeIndex={activeIndex} />}
           </div>
           <div className="stage-panel">
             <span aria-hidden className="panel-glass glass" />
             <div className="panel-clip">
               <div className="panel-slide">
+                <PanelTabs tab={tab} shown={shape === "results"} onChange={showTab} />
                 {/* Keyed per episode so its follow state starts fresh. */}
                 <MomentsRail
                   key={episodeNumber}
                   events={episode.events}
                   activeIndex={activeIndex}
-                  filter={filter}
-                  shown={panel === "moments"}
+                  terms={terms}
+                  shown={momentsShown}
                 />
-                {panel === "search" && (
-                  <SearchPanel playing={active && { episodeNumber, timestamp: active.timestamp }} />
+                {lastQuery !== undefined && (
+                  <SearchPanel
+                    query={lastQuery}
+                    shown={resultsShown}
+                    playingEpisode={played ? episodeNumber : undefined}
+                    playing={active && { episodeNumber, timestamp: active.timestamp }}
+                  />
                 )}
-                {browsed && <EpisodesPanel shown={panel === "browse"} playing={started ? episodeNumber : undefined} />}
+                {browsed && <EpisodesPanel shown={panel === "browse"} playing={played ? episodeNumber : undefined} />}
               </div>
             </div>
           </div>
-          {panel === "moments" && <RelatedMoments episodeNumber={episodeNumber} moment={active} />}
+          {relatedOpened && <RelatedMoments away={wide} episodeNumber={episodeNumber} moment={active} />}
         </main>
       </div>
     </>

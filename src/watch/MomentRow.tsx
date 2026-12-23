@@ -32,7 +32,7 @@ export const MomentRow = ({
     className={`moment ${className}`}
     onClick={() => onSeek(event.timestamp)}
   >
-    <span className="min-w-0 text-pretty">
+    <span className="min-w-0">
       <Highlight text={event.description} terms={terms} />
     </span>
     <time>{formatTimestamp(event.timestamp)}</time>

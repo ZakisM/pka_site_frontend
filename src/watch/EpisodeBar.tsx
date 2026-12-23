@@ -1,10 +1,8 @@
-import { Check, Link2, ListFilter, SkipBack, SkipForward } from "lucide-react";
+import { Check, Link2, SkipBack, SkipForward } from "lucide-react";
 import { displayTitle, numberBeside } from "@/lib/titles";
 import { formatDuration, formatEpisodeNumber, formatShortDate, formatTimestamp } from "@/lib/time";
-import type { MomentFilter } from "./useMomentFilter";
 import type { PkaEpisodeWithAll } from "@/lib/api";
 import { player } from "@/player/controller";
-import { usePosition } from "@/player/watchHistory";
 import { useState } from "react";
 
 const COPIED_FEEDBACK_MS = 1600;
@@ -55,16 +53,14 @@ const CopyLink = ({ episodeNumber, seconds }: { episodeNumber: number; seconds: 
 
 interface EpisodeBarProps {
   episode: PkaEpisodeWithAll;
+  position: number;
   activeIndex: number;
-  filter: MomentFilter;
-  momentsShown: boolean;
 }
 
 /** Title and facts under the player, with the episode's controls. */
-export const EpisodeBar = ({ episode, activeIndex, filter, momentsShown }: EpisodeBarProps) => {
-  const { videoId, title: rawTitle, lengthSeconds } = episode.youtubeDetails;
+export const EpisodeBar = ({ episode, position, activeIndex }: EpisodeBarProps) => {
+  const { title: rawTitle, lengthSeconds } = episode.youtubeDetails;
   const { events } = episode;
-  const position = usePosition(videoId);
   const title = displayTitle(rawTitle);
   const number = numberBeside(title, episode.episode.number);
   const previous = events[activeIndex - 1];
@@ -73,7 +69,12 @@ export const EpisodeBar = ({ episode, activeIndex, filter, momentsShown }: Episo
   return (
     <section className="episode-bar">
       <div className="episode-words-and-facts min-w-0 flex-[1_1_300px]">
-        <h1 data-long={title.length > LONG_TITLE ? true : undefined} className="episode-title">
+        <h1
+          // Focus comes here from a card opened with the keyboard.
+          tabIndex={-1}
+          data-long={title.length > LONG_TITLE ? true : undefined}
+          className="episode-title outline-none"
+        >
           {title}
         </h1>
         <p className="episode-facts mt-2 flex flex-wrap gap-x-4 text-[16px] text-secondary tabular-nums mobile:gap-x-2.5 mobile:text-[14px]">
@@ -83,18 +84,6 @@ export const EpisodeBar = ({ episode, activeIndex, filter, momentsShown }: Episo
         </p>
       </div>
       <div className="episode-controls">
-        {momentsShown && events.length > 0 && (
-          <button
-            type="button"
-            aria-label="Find in this episode"
-            title="Find in this episode"
-            aria-pressed={filter.text !== null}
-            className={`${roundButton} aria-pressed:bg-white aria-pressed:text-on-white`}
-            onClick={() => filter.set(filter.text === null ? "" : null)}
-          >
-            <ListFilter className="size-4.5" />
-          </button>
-        )}
         {events.length > 0 && (
           <>
             <button

@@ -3,6 +3,7 @@ import { Info } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { SearchField } from "@/search/SearchField";
 import { Wordmark } from "./Wordmark";
+import { resetHome } from "@/lib/panels";
 
 const NAV = "nav-button mobile:hidden";
 
@@ -13,7 +14,18 @@ const NAV = "nav-button mobile:hidden";
 export const AppHeader = () => (
   <header className="app-header">
     <div className="flex items-center gap-4 max-[899px]:gap-2.5 min-[1240px]:gap-4.5">
-      <Link to="/" aria-label="PKA Index home" className="press shrink-0 rounded-lg">
+      <Link
+        to="/"
+        search={{}}
+        aria-label="PKA Index home"
+        className="press flex h-11 min-w-11 shrink-0 items-center rounded-lg"
+        onClick={(event) => {
+          // Left alone when it is opening a tab of its own.
+          if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+            resetHome();
+          }
+        }}
+      >
         <Wordmark />
       </Link>
       <EpisodesButton className={NAV} />

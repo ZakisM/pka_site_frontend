@@ -1,14 +1,17 @@
 import { displayTitle, numberBeside } from "@/lib/titles";
 import { formatDayMonth, formatDuration, formatEpisodeNumber } from "@/lib/time";
+import { memo, useSyncExternalStore } from "react";
 import type { EpisodeSummary } from "@/lib/api";
 import { Thumbnail } from "@/ui/Thumbnail";
-import { takeOff } from "@/lib/flight";
+import { opening } from "@/lib/opening";
 import { useEpisodeProgress } from "@/player/useEpisodeProgress";
 
 interface EpisodeCardProps {
   episode: EpisodeSummary;
   playing: boolean;
-  onOpen: (episodeNumber: number) => void;
+  onOpen: (episodeNumber: number, card: HTMLElement) => void;
+  // Says how much is left, rather than how long it is.
+  resume?: boolean;
 }
 
 /**
@@ -16,12 +19,14 @@ interface EpisodeCardProps {
  * plain link: the router's own each watch the address, and hundreds of them
  * rendering on every navigation stalled the panel mid-animation.
  */
-export const EpisodeCard = ({ episode, playing, onOpen }: EpisodeCardProps) => {
+const Card = ({ episode, playing, onOpen, resume = false }: EpisodeCardProps) => {
   const progress = useEpisodeProgress(episode);
+  const loading = useSyncExternalStore(opening.subscribe, () => opening.get() === episode.episodeNumber);
   const watched = progress?.finished === true;
   // In place of how long it is.
   const finished = watched ? "Watched" : undefined;
-  const status = playing ? "Playing" : finished;
+  const left = resume && progress ? `${formatDuration(episode.lengthSeconds - progress.position)} left` : undefined;
+  const status = playing ? "Playing" : (left ?? finished);
   const title = displayTitle(episode.title);
   const number = numberBeside(title, episode.episodeNumber);
   const episodeId = String(formatEpisodeNumber(episode.episodeNumber));
@@ -29,9 +34,10 @@ export const EpisodeCard = ({ episode, playing, onOpen }: EpisodeCardProps) => {
   return (
     <a
       href={`/watch/${episodeId}`}
+      aria-busy={loading ? true : undefined}
       data-playing={playing ? true : undefined}
       data-watched={watched && !playing ? true : undefined}
-      className="episode-card press group/card flex min-w-0 flex-col rounded-[14px] p-2 pb-3 hover:bg-white/11 data-playing:bg-white data-playing:text-on-white"
+      className="episode-card press group/card min-w-0 flex-col rounded-[14px] p-2 pb-3 hover:bg-white/11 aria-busy:bg-white/11 data-playing:bg-white data-playing:text-on-white"
       onClick={(event) => {
         // Left to the browser: opening it in a tab or window of its own.
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -39,11 +45,10 @@ export const EpisodeCard = ({ episode, playing, onOpen }: EpisodeCardProps) => {
         }
 
         event.preventDefault();
-        takeOff(episode.episodeNumber, event.currentTarget);
-        onOpen(episode.episodeNumber);
+        onOpen(episode.episodeNumber, event.currentTarget);
       }}
     >
-      <Thumbnail episodeNumber={episode.episodeNumber} videoId={episode.videoId} progress={progress} />
+      <Thumbnail episodeNumber={episode.episodeNumber} videoId={episode.videoId} progress={progress} early />
       <span className="episode-words mt-2.5 block">
         <span className="line-clamp-3 text-[15px]/[19px] font-semibold tracking-[-0.016em] group-data-watched/card:text-secondary">
           {title}
@@ -61,6 +66,9 @@ export const EpisodeCard = ({ episode, playing, onOpen }: EpisodeCardProps) => {
     </a>
   );
 };
+
+// Hundreds are listed, and most changes to the list touch a few of them.
+export const EpisodeCard = memo(Card);
 
 export const EpisodeCardSkeleton = () => (
   <div className="flex flex-col gap-3 p-2" aria-hidden>

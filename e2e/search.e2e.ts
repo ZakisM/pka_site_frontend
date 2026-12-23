@@ -32,7 +32,7 @@ test("Esc and Close keep the query, and clicking the box brings the results back
   await box.click();
   await expect(hits).toHaveCount(2);
 
-  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(hits).toHaveCount(0);
   await expect(box).toHaveValue("hellraiser");
 });
@@ -55,7 +55,7 @@ test("a moment plays with the results still open, and closing them leaves it pla
   await expect.poll(async () => playback(page)).toEqual({ state: PLAYING, time: TARGET.index * 300 });
   await expect(hit).toHaveAttribute("aria-current", "true");
 
-  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page).toHaveURL(`/watch/${TARGET.episode}`);
   await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(TARGET.index), inView: true });
   expect(await playback(page)).toEqual({ state: PLAYING, time: TARGET.index * 300 });
@@ -83,6 +83,11 @@ test("Enter opens an episode when only its title matches", async ({ page }) => {
 
   await box.fill("number 14");
   await expect(page.locator("[data-hit]")).toHaveCount(1);
+  // By itself it plays nothing: the first result came as a surprise.
+  await box.press("Enter");
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL("/?q=number+14");
+  await box.press("ArrowDown");
   await box.press("Enter");
   await expect(page).toHaveURL("/watch/14?q=number+14");
 });
@@ -151,7 +156,7 @@ test("closing the results gives the tab back the page's title", async ({ page })
   await expect(page).toHaveTitle("PKA Index");
   await searchBox(page).fill("kyle");
   await expect(page).toHaveTitle("kyle · PKA Index");
-  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page).toHaveTitle("PKA Index");
 });
 
@@ -176,7 +181,7 @@ test("Close straight after typing keeps the results closed", async ({ page }) =>
   await expect(hits).toHaveCount(2);
   await box.press("End");
   await box.pressSequentially(" kyle");
-  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(hits).toHaveCount(0);
 
   // Well past the moment typing settles.
@@ -263,7 +268,8 @@ test("results go on loading after a background refresh clears a failed page", as
   await scrollUntil(page, async () => {
     const listed = await listedEpisodes(page);
 
-    return listed.length === 24;
+    // All of them: a slow round can load two pages, past any count in between.
+    return listed.length === 30;
   });
 });
 

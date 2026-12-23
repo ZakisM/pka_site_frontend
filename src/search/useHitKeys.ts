@@ -14,7 +14,7 @@ interface HitKeysOptions {
 }
 
 /**
- * ↑/↓ walk the visible hits and Enter plays one, while focus stays in the
+ * ↑/↓ walk the visible hits and Enter plays the one they are on, while focus stays in the
  * search box. The selection is a DOM attribute rather than React state so a
  * keypress never re-renders a list that may hold hundreds of rows.
  */
@@ -47,7 +47,8 @@ export const useHitKeys = ({ containerRef, pickedRef, resetKey, query, current }
         !event.defaultPrevented &&
         event.target instanceof HTMLElement &&
         event.target.dataset.searchInput !== undefined;
-      const hits = [...(containerRef.current?.querySelectorAll<HTMLElement>("[data-hit]") ?? [])];
+      // None behind the episode's own tab: nothing unseen is played.
+      const hits = [...document.querySelectorAll<HTMLElement>("[data-shown='true'] [data-hit]")];
 
       if (!fromSearch || hits.length === 0) {
         return;
@@ -59,8 +60,16 @@ export const useHitKeys = ({ containerRef, pickedRef, resetKey, query, current }
         const typed = event.target instanceof HTMLInputElement ? event.target.value.trim() : "";
         const rows = rowsForRef.current;
 
-        if (rows.current && typed === rows.query) {
-          hits[Math.max(0, selectedRef.current)]?.click();
+        // One the arrow keys are on, only: Enter by itself means the search,
+        // which is showing, and puts a phone's keyboard away to see it.
+        const picked = hits[selectedRef.current];
+
+        if (!picked) {
+          if (globalThis.matchMedia("(pointer: coarse)").matches) {
+            event.target.blur();
+          }
+        } else if (rows.current && typed === rows.query) {
+          picked.click();
         }
 
         return;
@@ -99,5 +108,5 @@ export const useHitKeys = ({ containerRef, pickedRef, resetKey, query, current }
     document.addEventListener("keydown", onKeyDown);
 
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [containerRef, pickedRef]);
+  }, [pickedRef]);
 };
