@@ -1,7 +1,7 @@
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { episodeQuery, resolveEpisode } from "@/lib/queries";
 import { HTTPError } from "@/lib/api";
 import type { QueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
 import { lastEpisode } from "@/player/watchHistory";
 import { loadYouTubeApi } from "@/lib/youtube";
 
@@ -26,6 +26,12 @@ const homeEpisode = async (queryClient: QueryClient) => {
 };
 
 export const Route = createFileRoute("/_stage/")({
+  // Nothing watched yet, so nothing to go back to: every episode, to pick from.
+  beforeLoad: ({ search }) => {
+    if (lastEpisode() === undefined && search.browse === undefined && search.q === undefined) {
+      throw redirect({ to: "/", search: { browse: true }, replace: true });
+    }
+  },
   loader: async ({ context }) => {
     void loadYouTubeApi();
 

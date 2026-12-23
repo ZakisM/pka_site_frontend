@@ -21,6 +21,7 @@ export const RandomEpisodeLink = ({ className }: { className: string }) => (
   <Link
     to="/watch/$episodeId"
     params={{ episodeId: "random" }}
+    title="Random episode"
     className={className}
     onClick={(event) => spinIcon(event.currentTarget)}
   >
@@ -33,6 +34,7 @@ export const RandomMomentLink = ({ className }: { className: string }) => (
   <Link
     to="/watch/$episodeId"
     params={{ episodeId: "random-event" }}
+    title="Random moment"
     className={className}
     onClick={(event) => spinIcon(event.currentTarget)}
   >

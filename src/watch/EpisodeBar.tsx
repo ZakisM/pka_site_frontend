@@ -12,7 +12,7 @@ const COPIED_FEEDBACK_MS = 1600;
 const LONG_TITLE = 34;
 
 const roundButton =
-  "press glass flex h-11.5 min-w-11.5 cursor-pointer items-center justify-center gap-2 rounded-full leading-5 font-medium hover:bg-white/20 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-white/7";
+  "press glass flex h-11.5 min-w-11.5 mobile:h-10 mobile:min-w-10 cursor-pointer items-center justify-center gap-2 rounded-full leading-5 font-medium hover:bg-white/20 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-white/7";
 
 const CopyLink = ({ episodeNumber, seconds }: { episodeNumber: number; seconds: number }) => {
   const [copied, setCopied] = useState(false);
@@ -72,11 +72,11 @@ export const EpisodeBar = ({ episode, activeIndex, filter, momentsShown }: Episo
 
   return (
     <section className="episode-bar">
-      <div className="min-w-0 flex-[1_1_300px] mobile:basis-0">
+      <div className="episode-words-and-facts min-w-0 flex-[1_1_300px]">
         <h1 data-long={title.length > LONG_TITLE ? true : undefined} className="episode-title">
           {title}
         </h1>
-        <p className="mt-2 flex flex-wrap gap-x-4 text-[16px] text-secondary tabular-nums mobile:mt-1.5 mobile:gap-x-3 mobile:text-[14.5px]">
+        <p className="episode-facts mt-2 flex flex-wrap gap-x-4 text-[16px] text-secondary tabular-nums mobile:gap-x-2.5 mobile:text-[14px]">
           {number !== undefined && <span>{number}</span>}
           <span>{formatShortDate(episode.episode.uploadDate)}</span>
           <span>{formatDuration(lengthSeconds)}</span>
@@ -102,7 +102,7 @@ export const EpisodeBar = ({ episode, activeIndex, filter, momentsShown }: Episo
               aria-label="Previous moment"
               title="Previous moment"
               disabled={!previous}
-              className={`${roundButton} mobile:hidden`}
+              className={roundButton}
               onClick={() => previous && player.seek(previous.timestamp)}
             >
               <SkipBack className="size-4 fill-current" />
@@ -112,7 +112,7 @@ export const EpisodeBar = ({ episode, activeIndex, filter, momentsShown }: Episo
               aria-label="Next moment"
               title="Next moment"
               disabled={!next}
-              className={`${roundButton} mobile:hidden`}
+              className={roundButton}
               onClick={() => next && player.seek(next.timestamp)}
             >
               <SkipForward className="size-4 fill-current" />

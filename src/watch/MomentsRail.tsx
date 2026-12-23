@@ -17,7 +17,7 @@ const FilterBox = ({ filter }: { filter: MomentFilter }) => {
   const text = filter.text ?? "";
 
   return (
-    <div className="relative z-1 mx-2 mt-2 mb-2 flex h-10.5 shrink-0 items-center rounded-[10px] bg-white/11 mobile:mt-4 mobile:mb-0 focus-within:bg-white/16">
+    <div className="relative z-1 mx-2 mt-2 mb-2 flex h-10.5 shrink-0 items-center rounded-[10px] bg-white/11 mobile:mb-0 focus-within:bg-white/16">
       <Search aria-hidden className="pointer-events-none absolute left-3 size-4 text-secondary" />
       <input
         ref={boxRef}
@@ -109,7 +109,7 @@ export const MomentsRail = ({ events, activeIndex, filter, shown }: MomentsRailP
       {windowed && events.length > BEFORE + AFTER + 1 && (
         <button
           type="button"
-          className="press glass mx-4 mt-2.5 h-12 cursor-pointer rounded-2xl font-medium desktop:hidden"
+          className="press mx-2 mb-2 h-11 cursor-pointer rounded-[10px] bg-white/8 font-medium hover:bg-white/14 desktop:hidden"
           onClick={() => setExpanded(true)}
         >
           Show every moment

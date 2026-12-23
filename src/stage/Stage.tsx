@@ -1,5 +1,5 @@
 import { displayTitle, numberBeside } from "@/lib/titles";
-import { markRecent, usePosition, useRecentEpisodes } from "@/player/watchHistory";
+import { markRecent, usePosition } from "@/player/watchHistory";
 import { useActiveMoment, useStartRequest } from "@/watch/useWatchState";
 import { useCloseSearch, usePanel, useToggleBrowse } from "@/lib/panels";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -12,7 +12,6 @@ import { Player } from "@/player/Player";
 import { RelatedMoments } from "@/watch/RelatedMoments";
 import { SearchPanel } from "@/search/SearchPanel";
 import { UpNext } from "@/watch/UpNext";
-import { Welcome } from "@/home/Welcome";
 import { land } from "@/lib/flight";
 import { useMomentFilter } from "@/watch/useMomentFilter";
 import { useSearch } from "@tanstack/react-router";
@@ -51,8 +50,7 @@ interface StageProps {
 
 /**
  * The video, and one panel beside it (below it when stacked) that changes
- * shape for what it holds: the episode's moments, search, every episode, or a
- * welcome. The video makes room for it and never leaves the page. Nothing is
+ * shape for what it holds: the episode's moments, search or every episode. The video makes room for it and never leaves the page. Nothing is
  * drawn over the player: YouTube's own controls are the only chrome inside it.
  */
 export const Stage = ({ episode, home, urlTimestamp }: StageProps) => {
@@ -67,8 +65,6 @@ export const Stage = ({ episode, home, urlTimestamp }: StageProps) => {
   const start = useStartRequest(episodeNumber, urlTimestamp);
   const filter = useMomentFilter(episodeNumber);
   const started = position >= 1;
-  const newcomer = useRecentEpisodes().length === 0;
-  const welcome = home && newcomer && !started;
 
   useEscape(panel);
 
@@ -99,17 +95,16 @@ export const Stage = ({ episode, home, urlTimestamp }: StageProps) => {
     setBrowsed(true);
   }
 
-  const showing = panel === "moments" && welcome ? "welcome" : panel;
   const stageRef = useRef<HTMLElement | null>(null);
 
   // After the picture's landing above, which has to see where the frame ends up.
-  useStageMotion(stageRef, showing);
+  useStageMotion(stageRef, panel);
 
   return (
     <>
       <Ambient videoId={videoId} fraction={started ? position / lengthSeconds : undefined} />
       <div className="stage-box">
-        <main ref={stageRef} className="stage" data-panel={showing}>
+        <main ref={stageRef} className="stage" data-panel={panel}>
           <div className="stage-video">
             <div ref={frameRef} className="stage-frame">
               <Player videoId={videoId} start={start} />
@@ -121,9 +116,9 @@ export const Stage = ({ episode, home, urlTimestamp }: StageProps) => {
               episode={episode}
               activeIndex={activeIndex}
               filter={filter}
-              momentsShown={showing === "moments"}
+              momentsShown={panel === "moments"}
             />
-            {showing === "browse" && <UpNext events={episode.events} activeIndex={activeIndex} />}
+            {panel === "browse" && <UpNext events={episode.events} activeIndex={activeIndex} />}
           </div>
           <div className="stage-panel">
             <span aria-hidden className="panel-glass glass" />
@@ -135,19 +130,16 @@ export const Stage = ({ episode, home, urlTimestamp }: StageProps) => {
                   events={episode.events}
                   activeIndex={activeIndex}
                   filter={filter}
-                  shown={showing === "moments"}
+                  shown={panel === "moments"}
                 />
-                {showing === "welcome" && <Welcome newest={episodeNumber} />}
-                {showing === "search" && (
+                {panel === "search" && (
                   <SearchPanel playing={active && { episodeNumber, timestamp: active.timestamp }} />
                 )}
-                {browsed && (
-                  <EpisodesPanel shown={showing === "browse"} playing={started ? episodeNumber : undefined} />
-                )}
+                {browsed && <EpisodesPanel shown={panel === "browse"} playing={started ? episodeNumber : undefined} />}
               </div>
             </div>
           </div>
-          {showing === "moments" && <RelatedMoments episodeNumber={episodeNumber} moment={active} />}
+          {panel === "moments" && <RelatedMoments episodeNumber={episodeNumber} moment={active} />}
         </main>
       </div>
     </>

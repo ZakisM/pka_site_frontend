@@ -1,4 +1,4 @@
-import { SOURCE, TARGET, clock, expect, playback, playingMoment, searchBox, test } from "./fixtures";
+import { SOURCE, TARGET, clock, expect, playback, playingMoment, searchBox, seed, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 const PLAYING = 1;
@@ -15,6 +15,7 @@ test("finds moments, grouped by episode", async ({ page }) => {
 });
 
 test("Esc and Close keep the query, and clicking the box brings the results back", async ({ page }) => {
+  await seed(page, { watched: { 29: 600 } });
   await page.goto("/");
 
   const box = searchBox(page);
@@ -165,6 +166,7 @@ test("a link searching for a number opens its results", async ({ page }) => {
 
 // A search still settling must not reopen results the viewer just closed.
 test("Close straight after typing keeps the results closed", async ({ page }) => {
+  await seed(page, { watched: { 29: 600 } });
   await page.goto("/");
 
   const box = searchBox(page);

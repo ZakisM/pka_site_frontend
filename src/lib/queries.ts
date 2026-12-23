@@ -52,15 +52,7 @@ export const resolveEpisode = async (client: QueryClient, episodeId: string, ali
   return resolved;
 };
 
-// A few random moments for a first visit, the same ones for the session.
-export const sampleMomentsQuery = queryOptions({
-  queryKey: ["event", "samples"],
-  queryFn: async () => Promise.all([fetchRandomEvent(), fetchRandomEvent(), fetchRandomEvent()]),
-  staleTime: Infinity,
-  gcTime: Infinity,
-});
-
-// Every episode, newest first: the episode list and the welcome read this.
+// Every episode, newest first: what the episode list shows.
 export const allEpisodesQuery = queryOptions({
   queryKey: ["episodes", "all"],
   queryFn: async ({ signal }) => fetchEpisodes(signal),

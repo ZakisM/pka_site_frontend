@@ -12,7 +12,7 @@ const NAV = "nav-button mobile:hidden";
  */
 export const AppHeader = () => (
   <header className="app-header">
-    <div className="flex items-center gap-4 min-[1240px]:gap-4.5">
+    <div className="flex items-center gap-4 max-[899px]:gap-2.5 min-[1240px]:gap-4.5">
       <Link to="/" aria-label="PKA Index home" className="press shrink-0 rounded-lg">
         <Wordmark />
       </Link>
@@ -20,8 +20,8 @@ export const AppHeader = () => (
     </div>
     <SearchField />
     <div className="flex items-center justify-end gap-1 desktop:-mr-3">
-      <RandomEpisodeLink className={NAV} />
-      <RandomMomentLink className={NAV} />
+      <RandomEpisodeLink className={`${NAV} nav-compact`} />
+      <RandomMomentLink className={`${NAV} nav-compact`} />
       {/* YouTube's API terms want the privacy notice reachable from every
           page; a footer would never be reached past the long lists. */}
       <Link

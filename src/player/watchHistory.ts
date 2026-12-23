@@ -1,5 +1,5 @@
-import { createStore, useStore } from "@/lib/store";
 import { readJson, storageKeys, writeJson } from "@/lib/storage";
+import { createStore } from "@/lib/store";
 import { useSyncExternalStore } from "react";
 
 const local = () => localStorage;
@@ -86,8 +86,6 @@ const loadRecent = () => {
 // Episode numbers, most recently opened first: home opens on the
 // first. Positions alone carry no time, so they can't say which that is.
 const recentEpisodes = createStore<readonly number[]>(loadRecent(), (value) => writeJson(local, RECENT_KEY, value));
-
-export const useRecentEpisodes = () => useStore(recentEpisodes);
 
 /** The episode opened last, if any has been. */
 export const lastEpisode = () => recentEpisodes.get()[0];

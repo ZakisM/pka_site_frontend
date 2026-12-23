@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { resultsScroll } from "./searchState";
 import { useDebounced } from "@/lib/hooks";
-import { useStacked } from "@/lib/layout";
 
 const TYPING_SETTLE_MS = 150;
 
@@ -21,7 +20,6 @@ export const SearchField = () => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const navigate = useNavigate();
   const searching = usePanel() === "search";
-  const stacked = useStacked();
   const closeSearch = useCloseSearch();
   const query = useSearch({ strict: false, select: (search) => search.q ?? "" });
   const [value, setValue] = useState(query);
@@ -117,24 +115,20 @@ export const SearchField = () => {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Phones have room for the short one, and less once Close is beside it.
-  const short = searching ? "Search" : "Episodes and moments";
-  const placeholder = stacked ? short : "Search episodes and moments";
-
   return (
     <div className="search-field">
-      <Search aria-hidden className="pointer-events-none absolute left-4 size-4.5 mobile:left-2.5" />
+      <Search aria-hidden className="pointer-events-none absolute left-4 size-4.5 mobile:left-3.5" />
       <input
         ref={inputRef}
         type="text"
         value={value}
-        placeholder={placeholder}
+        placeholder="Search episodes and moments"
         aria-label="Search every episode and moment"
         autoComplete="off"
         spellCheck={false}
         enterKeyHint="search"
         data-search-input
-        className="h-full min-w-0 flex-1 bg-transparent pr-2 pl-11 mobile:pr-1 text-[16.5px] tracking-[-0.012em] text-ellipsis outline-none placeholder:text-white/72 mobile:pl-8.5 mobile:text-[16px] mobile:placeholder:text-[clamp(13px,3.7vw,15px)] mobile:placeholder:tracking-[-0.03em]"
+        className="h-full min-w-0 flex-1 bg-transparent pr-2 pl-11 mobile:pr-1 text-[16.5px] tracking-[-0.012em] text-ellipsis outline-none placeholder:text-white/72 mobile:pl-10 mobile:text-[16px] mobile:placeholder:text-[clamp(14px,4vw,16px)]"
         onChange={(event) => {
           typedRef.current = true;
           setValue(event.target.value);

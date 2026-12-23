@@ -1,5 +1,5 @@
+import { isStacked, scrollerOf } from "@/lib/layout";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { scrollerOf } from "@/lib/layout";
 
 // A year counts as reached this far below the bar.
 const REACH = 48;
@@ -13,6 +13,10 @@ interface YearSpyOptions {
 }
 
 const headingsIn = (panel: HTMLElement) => [...panel.querySelectorAll<HTMLElement>("[data-year]")];
+
+// Stacked, only the years, first in the bar, stay in view.
+const bottomOf = (bar: HTMLElement | null) =>
+  (isStacked() ? bar?.firstElementChild : bar)?.getBoundingClientRect().bottom ?? 0;
 
 /** Which year is on screen under the bar, and a way to jump to another. */
 export const useYearSpy = ({ panelRef, barRef, shown, listKey }: YearSpyOptions) => {
@@ -34,7 +38,7 @@ export const useYearSpy = ({ panelRef, barRef, shown, listKey }: YearSpyOptions)
         return;
       }
 
-      const edge = (barRef.current?.getBoundingClientRect().bottom ?? 0) + REACH;
+      const edge = bottomOf(barRef.current) + REACH;
       const headings = headingsIn(panel);
       const reached = headings.findLast((heading) => heading.getBoundingClientRect().top <= edge) ?? headings[0];
 
@@ -69,7 +73,7 @@ export const useYearSpy = ({ panelRef, barRef, shown, listKey }: YearSpyOptions)
 
       // Twice: stacked, the first may be what sticks the bar under the video.
       for (let pass = 0; pass < 2; pass += 1) {
-        scroller.scrollTop += heading.getBoundingClientRect().top - bar.getBoundingClientRect().bottom;
+        scroller.scrollTop += heading.getBoundingClientRect().top - bottomOf(bar);
       }
 
       jumpedRef.current = scroller.scrollTop !== before;

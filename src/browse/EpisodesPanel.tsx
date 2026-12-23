@@ -99,8 +99,12 @@ export const EpisodesPanel = ({ shown, playing }: EpisodesPanelProps) => {
       return;
     }
 
-    if (card.getBoundingClientRect().bottom > panel.getBoundingClientRect().bottom - 20) {
-      card.scrollIntoView({ block: "center" });
+    const at = card.getBoundingClientRect();
+    const view = panel.getBoundingClientRect();
+
+    // Not scrollIntoView, which would move the page as well.
+    if (at.bottom > view.bottom - 20) {
+      panel.scrollTop = at.top - view.top - (view.height - at.height) / 2;
     }
   }, [loaded]);
 
@@ -123,13 +127,15 @@ export const EpisodesPanel = ({ shown, playing }: EpisodesPanelProps) => {
       className="panel-scroll panel-browse pb-10"
     >
       <div ref={barRef} className="episodes-bar">
-        <PillGroup
-          label="Jump to a year"
-          options={years.map(([value]) => ({ value, label: String(value) }))}
-          value={year}
-          onChange={jump}
-          className="year-strip"
-        />
+        <div className="year-bar">
+          <PillGroup
+            label="Jump to a year"
+            options={years.map(([value]) => ({ value, label: String(value) }))}
+            value={year}
+            onChange={jump}
+            className="year-strip"
+          />
+        </div>
         <PillGroup
           label="Show"
           options={FILTERS}

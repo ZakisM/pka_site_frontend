@@ -191,3 +191,17 @@ export { expect } from "@playwright/test";
 export { COLD_OPEN, SOURCE, TARGET, clock, timestampOf, videoIdOf, yearOf } from "./archive";
 
 export const searchBox = (page: Page) => page.getByRole("textbox", { name: "Search every episode and moment" });
+
+// The episode list's cards.
+export const cardsOf = (page: Page) => page.getByRole("region", { name: "All episodes" }).locator("a[href^='/watch/']");
+
+export const openEpisodes = async (page: Page) => {
+  const button = page.getByRole("button", { name: "All episodes" });
+
+  // A first visit starts there.
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+  if ((await button.getAttribute("aria-pressed")) === "false") {
+    await button.click();
+  }
+};

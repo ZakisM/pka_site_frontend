@@ -7,7 +7,8 @@ import { Thumbnail } from "@/ui/Thumbnail";
 import { useEpisodeProgress } from "@/player/useEpisodeProgress";
 
 const groupStyles = "animate-fade-in py-2.5 not-first:border-t not-first:border-line";
-const episodeGrid = "grid grid-cols-[118px_1fr] items-center gap-3.5 rounded-xl px-3.5 py-1.5 mobile:px-2";
+const episodeGrid =
+  "grid grid-cols-[118px_1fr] items-center gap-3.5 max-[420px]:grid-cols-[104px_1fr] max-[420px]:gap-3 rounded-xl px-3.5 py-1.5 mobile:px-2";
 
 interface ResultGroupProps {
   group: SearchGroup;
@@ -42,7 +43,7 @@ export const ResultGroup = ({ group, query, terms, playing, onPlay, onMore }: Re
         >
           <Thumbnail episodeNumber={episode.episodeNumber} videoId={episode.videoId} progress={progress} />
           <span className="min-w-0">
-            <span className="line-clamp-2 text-[16.5px]/[1.25] font-semibold tracking-[-0.018em] mobile:text-[16px]/[1.25]">
+            <span className="line-clamp-3 text-[16px]/[1.25] font-semibold tracking-[-0.018em] mobile:text-[15px]/[1.25]">
               <Highlight text={title} terms={terms} />
             </span>
             <span className="mt-1 flex flex-wrap gap-x-3 text-[13.5px] text-secondary tabular-nums">

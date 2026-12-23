@@ -45,6 +45,31 @@ interface SearchResultsProps {
   playing: PlayingMoment | undefined;
 }
 
+interface ResultsBarProps {
+  totals: { totalMoments: number; totalEpisodes: number } | undefined;
+  updating: boolean;
+}
+
+/** How much matches, and the order it is in. */
+const ResultsBar = ({ totals, updating }: ResultsBarProps) => (
+  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-2 pl-3.5 mobile:pl-2">
+    <p className="flex items-center gap-3 text-[14px] text-secondary tabular-nums">
+      {totals
+        ? `${pluralise(totals.totalMoments, "moment")} in ${pluralise(totals.totalEpisodes, "episode")}`
+        : "Searching…"}
+      {updating && <Ticks size="sm" tone="muted" label="Updating results" />}
+    </p>
+    <PillGroup
+      label="Sort results"
+      options={SORTS}
+      value={useStore(searchSort)}
+      onChange={searchSort.set}
+      boxed
+      className="mobile:mr-2 mobile:w-full mobile:max-w-[420px]"
+    />
+  </div>
+);
+
 /** Everything that matches, by episode. Playing one leaves the results open. */
 export const SearchResults = ({ query, scrollRoot, playing }: SearchResultsProps) => {
   const navigate = useNavigate();
@@ -133,8 +158,6 @@ export const SearchResults = ({ query, scrollRoot, playing }: SearchResultsProps
     );
   }
 
-  const updating = isPlaceholderData || !totals;
-
   return (
     <div ref={containerRef}>
       <SearchStatus query={query} totals={totals} updating={isPlaceholderData} pickedRef={pickedRef} />
@@ -145,22 +168,7 @@ export const SearchResults = ({ query, scrollRoot, playing }: SearchResultsProps
         </p>
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-2 pl-3.5 mobile:pl-2">
-            <p className="flex items-center gap-3 text-[14px] text-secondary tabular-nums">
-              {totals
-                ? `${pluralise(totals.totalMoments, "moment")} in ${pluralise(totals.totalEpisodes, "episode")}`
-                : "Searching…"}
-              {updating && <Ticks size="sm" tone="muted" label="Updating results" />}
-            </p>
-            <PillGroup
-              label="Sort results"
-              options={SORTS}
-              value={sort}
-              onChange={searchSort.set}
-              boxed
-              className="mobile:mr-2 mobile:w-full"
-            />
-          </div>
+          <ResultsBar totals={totals} updating={isPlaceholderData || !totals} />
           <div className={`transition-opacity duration-150 ${isPlaceholderData ? "opacity-60" : ""}`}>
             {groups
               ? groups.map((group) => (

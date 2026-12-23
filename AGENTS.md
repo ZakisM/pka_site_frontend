@@ -12,7 +12,6 @@ The React + Vite app lives under `src`, organised by feature rather than by file
 | `watch/`  | An episode's moments, its title and controls, and the same talk in other episodes             |
 | `search/` | The header search field and its panel: results for `?q=`, or what could be typed              |
 | `browse/` | Every episode, by year and by what is left to watch (`?browse=true`)                          |
-| `home/`   | The welcome a first visit gets; home is otherwise the last episode opened                     |
 | `about/`  | About & privacy: what the site stores, and the notices YouTube's API terms require            |
 | `ui/`     | Shared presentation: header, wordmark, thumbnail, highlight, loaders, error page              |
 | `lib/`    | Non-visual shared code: API client, query options, formatters, small hooks                    |
@@ -50,7 +49,7 @@ The logo is `ui/Wordmark`; `public/favicon.svg` and the PNG icons are the same m
 - **Leading:** `body` sets `line-height: normal`. Use arbitrary sizes (`text-[14px]`) which inherit it, not `text-sm`/`text-xs`, which pair their own leading.
 - **Box sizing:** Tailwind boxes are border-box, so a "56px cell plus a hairline" is `h-[57px]`.
 
-Breakpoints are the custom `desktop:`/`mobile:` variants, not Tailwind's widths: the panel sits beside the video only with width _and_ height for both, so an unfolded foldable gets it while a landscape phone and an upright tablet get the stacked layout. Beside, panels scroll on their own; stacked, the page does. JavaScript that cares asks `lib/layout`.
+Breakpoints are the custom `desktop:`/`mobile:` variants, not Tailwind's widths: the panel sits beside the video wherever there is width _and_ height for both, so laptops, tablets and phones on their side, and an unfolded foldable all get it; phones and tablets held upright get the stacked layout, with the video across the top. Beside, panels scroll on their own; stacked, the page does. JavaScript that cares asks `lib/layout`, which repeats the variants' media query: change the two together. Icons go without a label only when everyone knows them (search, close, copy link) or there is no room, and keep an accessible name.
 
 ### Lint
 

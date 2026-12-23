@@ -1,9 +1,5 @@
-import type { Page, Route } from "@playwright/test";
-import { TARGET, clock, expect, playback, playingMoment, seed, test, yearOf } from "./fixtures";
-
-// The episode list's cards.
-const cardsOf = (page: Page) => page.getByRole("region", { name: "All episodes" }).locator("a[href^='/watch/']");
-const openEpisodes = async (page: Page) => page.getByRole("button", { name: "All episodes" }).click();
+import { TARGET, cardsOf, clock, expect, openEpisodes, playback, playingMoment, seed, test, yearOf } from "./fixtures";
+import type { Route } from "@playwright/test";
 
 test("lists every episode newest first, and jumps to a year", async ({ page }) => {
   await page.goto("/");
@@ -41,16 +37,21 @@ test("the episode list narrows to unfinished or unwatched episodes", async ({ pa
   await expect(cards).toHaveCount(30);
 });
 
-test("a first visit is welcomed, and pressing play starts the newest episode", async ({ page }) => {
+test("a first visit opens on every episode, to pick one from", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Every PKA episode." })).toBeVisible();
+  await expect(cardsOf(page)).toHaveCount(30);
   // Shown, but not opened: nothing has been watched yet.
   expect(await page.evaluate(() => localStorage.getItem("recent-episodes"))).toBeNull();
 
-  await page.getByRole("link", { name: "Play the newest episode" }).click();
-  await expect(page).toHaveURL("/watch/30");
+  await page.locator("a[href='/watch/29']").click();
+  await expect(page).toHaveURL("/watch/29");
   await expect.poll(async () => playback(page)).toEqual({ state: 1, time: 0 });
   await expect(page.getByRole("complementary", { name: "Moments" })).toBeVisible();
+
+  // From then on, home is the last one opened.
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("guest number 29");
+  await expect(cardsOf(page)).toHaveCount(0);
 });
 
 test("home goes back to the last episode, ready where it was left", async ({ page }) => {
@@ -60,46 +61,6 @@ test("home goes back to the last episode, ready where it was left", async ({ pag
   await expect(page.getByRole("heading", { level: 1 })).toContainText("guest number 12");
   await expect.poll(async () => playback(page)).toEqual({ state: 5, time: 600 });
   await expect(page).toHaveTitle("PKA Index");
-});
-
-// Taking the iframe out of the page ends it, so every panel, and every
-// episode, has to be shown around the same one.
-test("the player is never replaced as panels and episodes change", async ({ page }) => {
-  await page.goto(`/watch/${TARGET.episode}`);
-  await page.locator("aside [data-index='5']").click();
-  await expect.poll(async () => playback(page)).toEqual({ state: 1, time: 1500 });
-  await page.evaluate(() => {
-    const player = document.querySelector<HTMLElement>("[data-fake-player]");
-
-    if (player) {
-      player.dataset.kept = "true";
-    }
-  });
-
-  const same = page.locator("[data-kept]");
-
-  await openEpisodes(page);
-  await expect(cardsOf(page)).toHaveCount(30);
-  await expect(same).toBeVisible();
-  // Playing on throughout.
-  expect(await playback(page)).toEqual({ state: 1, time: 1500 });
-
-  await page.getByRole("link", { name: "PKA Index home" }).click();
-  await expect(page).toHaveURL("/");
-  await expect(cardsOf(page)).toHaveCount(0);
-  expect(await playback(page)).toEqual({ state: 1, time: 1500 });
-
-  await openEpisodes(page);
-  await page.locator("a[href='/watch/29']").click();
-  await expect(page).toHaveURL("/watch/29");
-  await expect.poll(async () => playback(page)).toEqual({ state: 1, time: 0 });
-  // Its picture has landed, and the player is back in view.
-  await expect(page.locator(".flight")).toHaveCount(0);
-  await expect(same).toBeVisible();
-
-  // Back to the list it was picked from.
-  await page.goBack();
-  await expect(cardsOf(page)).toHaveCount(30);
 });
 
 test("an episode that doesn't exist says so", async ({ page }) => {
