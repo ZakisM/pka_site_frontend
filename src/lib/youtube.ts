@@ -60,6 +60,20 @@ export const thumbnailUrl = (videoId: string, format: "webp" | "jpg") =>
     ? `https://i.ytimg.com/vi_webp/${videoId}/mqdefault.webp`
     : `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
 
+/**
+ * One of the three stills YouTube takes from a video, a quarter, half and
+ * three quarters of the way in: the nearest to how far through it is.
+ */
+export const stillUrl = (videoId: string, fraction: number) => {
+  const still = Math.min(3, Math.max(1, Math.round(fraction * 4)));
+
+  return `https://i.ytimg.com/vi/${videoId}/mq${still}.jpg`;
+};
+
+// What YouTube sends, 120×90, in place of a picture it doesn't have; the real
+// ones are 320×180.
+export const PLACEHOLDER_MAX_WIDTH = 120;
+
 let apiPromise: Promise<YouTubeApi> | null = null;
 
 // Fetched once per page and shared by every player. A script that fails to

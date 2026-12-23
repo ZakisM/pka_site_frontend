@@ -1,6 +1,3 @@
-// The one place that touches the YouTube player (AGENTS.md): its state is
-// shared by everything here, so it stays one file however long.
-/* eslint-disable max-lines */
 import { PlayerState, embedPlayer, loadYouTubeApi } from "@/lib/youtube";
 import { claimPosition, positionOf, savePosition } from "./watchHistory";
 import { pendingAt, settle } from "./settle";
@@ -49,18 +46,11 @@ let sent: { videoId: string; at: number; retries: number; seen: boolean } | null
 // Asked for before the iframe could take commands, so sent once it can.
 let unsent = false;
 
-// The search results cover the page: nothing plays under them, and what they
-// paused resumes when they close.
-let obscured = false;
-let resumeOnReveal = false;
-
 export const playerReady = createStore(false);
 // YouTube's script didn't load: Player says so and offers to try again.
 export const playerFailed = createStore(false);
 
 const now = () => Date.now();
-
-const isPlaying = (state: PlayerState) => state === PlayerState.PLAYING || state === PlayerState.BUFFERING;
 
 const publish = (seconds: number) => {
   // Once a second is plenty, for the UI and for the saved position.
@@ -72,7 +62,7 @@ const publish = (seconds: number) => {
 // Load rather than cue when it should play: a load is never dropped, and if
 // it starts from 0 anyway the poll moves it.
 const switchVideo = (player: YouTubePlayer, id: string, seconds: number) => {
-  if (wantPlay && !obscured) {
+  if (wantPlay) {
     player.loadVideoById(id, Math.floor(seconds));
   } else {
     player.cueVideoById(id, Math.floor(seconds));
@@ -94,7 +84,7 @@ const send = () => {
   if (sent?.videoId === videoId && !left) {
     yt.seekTo(seconds, true);
 
-    if (wantPlay && !obscured) {
+    if (wantPlay) {
       yt.playVideo();
     }
   } else {
@@ -105,8 +95,6 @@ const send = () => {
   if (pending) {
     pending.seekedAt = now();
   }
-
-  resumeOnReveal = wantPlay && obscured;
 };
 
 // Points the player at `seconds` of the current video, and keeps it there
@@ -134,12 +122,6 @@ const poll = () => {
 
   const state = yt.getPlayerState();
 
-  // Checked on every poll, so it holds whatever order the calls landed in.
-  if (obscured && isPlaying(state)) {
-    yt.pauseVideo();
-    resumeOnReveal = true;
-  }
-
   const showing = yt.getVideoData()?.video_id ?? "";
 
   // Mid-switch the clock is the old video's and means nothing here.
@@ -166,6 +148,12 @@ const poll = () => {
     }
   }
 
+  // Waiting to be played: nothing has moved. Saving it regardless would write
+  // it back after another tab cleared it (home sits like this).
+  if (state === PlayerState.VIDEO_CUED) {
+    return;
+  }
+
   // While a position is pending the UI shows it, not the stale clock.
   publish(pending ? pending.seconds : time);
 };
@@ -178,10 +166,6 @@ const onReady = () => {
 
   if (unsent) {
     send();
-  } else if (resumeOnReveal && !obscured) {
-    // Revealed before the iframe could take the command.
-    resumeOnReveal = false;
-    yt?.playVideo();
   }
 };
 
@@ -213,13 +197,12 @@ const create = async () => {
   creatingIn = null;
   sent = { videoId, at: now(), retries: 0, seen: false };
   unsent = false;
-  resumeOnReveal = wantPlay && obscured;
   // Whatever is wanted by now, not when creation began: a navigation can land
   // while the API script loads.
   yt = embedPlayer(api, element, {
     videoId,
     startSeconds: pending?.seconds ?? positionOf(videoId),
-    autoplay: wantPlay && !obscured,
+    autoplay: wantPlay,
     onReady,
     onStateChange: poll,
   });
@@ -244,7 +227,6 @@ const reset = () => {
   pending = null;
   sent = null;
   unsent = false;
-  resumeOnReveal = false;
 };
 
 export const player = {
@@ -271,26 +253,6 @@ export const player = {
   seek: (seconds: number) => {
     if (videoId !== null) {
       aim(seconds, true);
-    }
-  },
-
-  setObscured: (next: boolean) => {
-    if (obscured === next) {
-      return;
-    }
-
-    obscured = next;
-
-    if (!yt || !ready) {
-      return;
-    }
-
-    if (next && (isPlaying(yt.getPlayerState()) || (pending && wantPlay))) {
-      yt.pauseVideo();
-      resumeOnReveal = true;
-    } else if (!next && resumeOnReveal) {
-      resumeOnReveal = false;
-      yt.playVideo();
     }
   },
 

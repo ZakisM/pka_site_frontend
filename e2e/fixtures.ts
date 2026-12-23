@@ -189,3 +189,5 @@ export const playingMoment = async (page: Page) =>
 
 export { expect } from "@playwright/test";
 export { COLD_OPEN, SOURCE, TARGET, clock, timestampOf, videoIdOf, yearOf } from "./archive";
+
+export const searchBox = (page: Page) => page.getByRole("textbox", { name: "Search every episode and moment" });

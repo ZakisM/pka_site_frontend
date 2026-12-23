@@ -8,14 +8,16 @@ The React + Vite app lives under `src`, organised by feature rather than by file
 | --------- | --------------------------------------------------------------------------------------------- |
 | `routes/` | TanStack Router route files; `routeTree.gen.ts` is generated — never edit it                  |
 | `player/` | The YouTube iframe, owned by `controller`; `watchHistory` keeps positions and recent episodes |
-| `home/`   | The home page — continue watching and the archive grid, filterable by year                    |
-| `watch/`  | The watch screen — player, episode bar, moments rail                                          |
-| `search/` | The header search field and the results page drawn over any page via `?q=`                    |
+| `stage/`  | The one screen: the video, the panel beside it, and the light the video throws on the page    |
+| `watch/`  | An episode's moments, its title and controls, and the same talk in other episodes             |
+| `search/` | The header search field and its panel: results for `?q=`, or what could be typed              |
+| `browse/` | Every episode, by year and by what is left to watch (`?browse=true`)                          |
+| `home/`   | The welcome a first visit gets; home is otherwise the last episode opened                     |
 | `about/`  | About & privacy: what the site stores, and the notices YouTube's API terms require            |
 | `ui/`     | Shared presentation: header, wordmark, thumbnail, highlight, loaders, error page              |
 | `lib/`    | Non-visual shared code: API client, query options, formatters, small hooks                    |
 
-Search is a root search param, not a route: results render over whichever page is open while that page stays mounted but hidden, so the player keeps its iframe and home keeps its scroll. Never turn search into a route of its own.
+Home and `/watch/$episodeId` share one layout route, `_stage`, which keeps one player mounted while everything around it changes: taking the iframe out of the page ends the video. Search and the episode list are root search params (`lib/panels`), not routes: they change what the panel beside the video shows, and the video plays on. Playing a result leaves the results open. Never turn either into a route of its own, and never cover, pause or remount the video for one.
 
 Only `player/controller` touches the YouTube player: ask it (`request`, `seek`), never hold the iframe or trust a command to have landed. A navigation that asks the watch page for something — start at a moment, filter the moments — carries it in that history entry's state via `lib/intents`, scoped to its episode and acted on once. Never route such a request through global state: it outlives a cancelled navigation and fires on the next visit.
 
@@ -41,12 +43,14 @@ TypeScript with strict typing and 2-space indentation. Components and hooks use 
 
 ### Design system
 
-Tokens live in `@theme` in `src/styles.css`. Two rules bite often:
+Tokens live in `@theme` in `src/styles.css`, and so do the stage's measurements: every length follows from which panel is showing (`.stage[data-panel]`). The page is near black, lit by the current video's picture; surfaces are sheets of white at low opacity (`glass`), and solid white marks only what is playing or picked. YouTube's terms allow nothing over the player, and no player under 200px either way.
+
+The logo is `ui/Wordmark`; `public/favicon.svg` and the PNG icons are the same mark, so change them together. Two rules bite often:
 
 - **Leading:** `body` sets `line-height: normal`. Use arbitrary sizes (`text-[14px]`) which inherit it, not `text-sm`/`text-xs`, which pair their own leading.
 - **Box sizing:** Tailwind boxes are border-box, so a "56px cell plus a hairline" is `h-[57px]`.
 
-Breakpoints are the custom `desktop:`/`mobile:` variants, not Tailwind's widths: the two-column UI needs width _and_ height, so a tablet or unfolded foldable gets it while a landscape phone does not.
+Breakpoints are the custom `desktop:`/`mobile:` variants, not Tailwind's widths: the panel sits beside the video only with width _and_ height for both, so an unfolded foldable gets it while a landscape phone and an upright tablet get the stacked layout. Beside, panels scroll on their own; stacked, the page does. JavaScript that cares asks `lib/layout`.
 
 ### Lint
 

@@ -1,22 +1,15 @@
-// Episode titles changed format many times over fifteen years — "Painkiller
-// Already 45", "PKA 279 w PhillyD Puberty, UFC 200…", "PKA 825 W/ Harley:
-// Redemption Of Wings", "Woody Snaps? : PKA 719 W/ Harley". Guests can't be
-// extracted reliably, so titles are shown as written with one exception: the
-// episode number is already on screen, so a leading "PKA 825" goes, and a
-// trailing ": PKA 719 W/ Harley" keeps its guest but loses the number.
+import { formatEpisodeNumber } from "./time";
 
-const LEADING_NUMBER = /^(?:PKA|Painkiller(?: Already)?)\s*(?:Ep\.?|Episode)?\s*#?\d+(?:\.\d+)?\s*(?:[-:|–—]\s*)?/iu;
-const TRAILING_NUMBER = /^(?<before>.+?)\s*[:|]?\s*PKA\s*\d+\s*(?<after>.*)$/u;
+/** An episode's title as it is on YouTube, less any stray spacing. */
+export const displayTitle = (raw: string) => raw.replaceAll(/\s+/gu, " ").trim();
 
-export const displayTitle = (raw: string) => {
-  const collapsed = raw.replaceAll(/\s+/gu, " ").trim();
-  let title = collapsed.replace(LEADING_NUMBER, "");
-  const { before, after } = TRAILING_NUMBER.exec(title)?.groups ?? {};
+/**
+ * The episode's number, for beside its title, unless the title says it. Nearly
+ * all do ("PKA 825 W/ Harley: Redemption Of Wings", "Painkiller Already 45"),
+ * and twice in two lines reads as a mistake.
+ */
+export const numberBeside = (title: string, episodeNumber: number) => {
+  const number = String(formatEpisodeNumber(episodeNumber));
 
-  if (before !== undefined) {
-    title = `${before.replace(/[\s:|]+$/u, "")}${after === undefined || after === "" ? "" : ` ${after}`}`;
-  }
-
-  // Untitled early episodes are nothing but the number; keep them as written.
-  return title.trim() || collapsed;
+  return title.split(/[^\d.]+/u).some((part) => part.replace(/\.$/u, "") === number) ? undefined : `PKA ${number}`;
 };

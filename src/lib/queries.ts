@@ -33,8 +33,34 @@ export const randomEventQuery = queryOptions({
   ...unkept,
 });
 
-// Every episode, newest first: the home grid, prev/next on the watch page and
-// continue watching all read this one list.
+/**
+ * An alias ("latest", "random") as the number of a real episode, whose data is
+ * then cached under that number. Asked through React Query for its retries,
+ * but an alias's answer is never kept: "random" would be the same every time.
+ */
+export const resolveEpisode = async (client: QueryClient, episodeId: string, alias: boolean) => {
+  const episode = await client.query({
+    ...episodeQuery(episodeId),
+    ...(alias ? unkept : { staleTime: "static" }),
+  });
+  const resolved = String(episode.episode.number);
+
+  if (resolved !== episodeId) {
+    client.setQueryData(episodeKey(resolved), episode);
+  }
+
+  return resolved;
+};
+
+// A few random moments for a first visit, the same ones for the session.
+export const sampleMomentsQuery = queryOptions({
+  queryKey: ["event", "samples"],
+  queryFn: async () => Promise.all([fetchRandomEvent(), fetchRandomEvent(), fetchRandomEvent()]),
+  staleTime: Infinity,
+  gcTime: Infinity,
+});
+
+// Every episode, newest first: the episode list and the welcome read this.
 export const allEpisodesQuery = queryOptions({
   queryKey: ["episodes", "all"],
   queryFn: async ({ signal }) => fetchEpisodes(signal),

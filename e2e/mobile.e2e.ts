@@ -1,78 +1,76 @@
-import { TARGET, clock, expect, playingMoment, seed, test, timestampOf } from "./fixtures";
+import { TARGET, clock, expect, playback, playingMoment, searchBox, test, timestampOf, yearOf } from "./fixtures";
 
-test("the search icon brings kept results back on the first tap", async ({ page }) => {
+test("closing the results keeps the query, and one tap brings them back", async ({ page }) => {
   await page.goto("/");
 
-  const icon = page.getByRole("button", { name: "Search", exact: true });
-  const box = page.getByRole("textbox", { name: "Search every episode and moment" });
   const hits = page.locator("[data-hit]");
 
-  await icon.tap();
-  await expect(box).toBeFocused();
-  await box.fill("hellraiser");
+  await searchBox(page).tap();
+  await expect(page.getByText("Find an episode,")).toBeVisible();
+  await searchBox(page).fill("hellraiser");
   await expect(hits).toHaveCount(2);
-
-  // The header's Close folds the box away and keeps the query...
   await page.getByRole("button", { name: "Close" }).tap();
   await expect(hits).toHaveCount(0);
-  await expect(icon).toBeVisible();
 
-  // ...and one tap on the icon brings those results straight back.
-  await icon.tap();
+  await searchBox(page).tap();
   await expect(hits).toHaveCount(2);
-  await expect(box).toHaveValue("hellraiser");
+  await expect(searchBox(page)).toHaveValue("hellraiser");
 });
 
-test("a moment opens its episode, with that moment in view", async ({ page }) => {
+test("a moment plays above the results, with the keyboard put away", async ({ page }) => {
   await page.goto(`/watch/1?q=hellraiser`);
   await page.locator("[data-hit]", { hasText: TARGET.description }).tap();
 
-  await expect(page).toHaveURL(`/watch/${TARGET.episode}`);
+  await expect(page).toHaveURL(`/watch/${TARGET.episode}?q=hellraiser`);
+  await expect.poll(async () => playback(page)).toEqual({ state: 1, time: timestampOf(TARGET.index) });
+  await expect(searchBox(page)).not.toBeFocused();
+  await expect(page.locator("[data-fake-player]")).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Close" }).tap();
   await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(TARGET.index), inView: true });
-  // Focus is on the episode's title: out of the search box, so the keyboard
-  // is away, and not on nothing.
-  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 });
 
-test("continue watching is a row to swipe, without paging buttons", async ({ page }) => {
-  await seed(page, { watched: { 30: 600, 29: 600, 28: 600, 27: 600, 26: 600 } });
-  await page.goto("/");
+// The page scrolls under the video, which has to stay on screen, uncovered.
+test("the video stays put while the episode list scrolls and jumps", async ({ page }) => {
+  await page.goto(`/watch/${TARGET.episode}`);
+  await page.getByRole("button", { name: "All episodes" }).tap();
 
-  const shelf = page.locator("section", { has: page.getByRole("heading", { name: "Continue watching" }) });
-  const cards = shelf.locator("a[href^='/watch/']");
+  const year = String(yearOf(1));
 
-  await expect(cards).toHaveCount(5);
-  await expect(shelf.getByRole("button", { name: "Scroll forward" })).toBeHidden();
+  await page.getByRole("group", { name: "Jump to a year" }).getByRole("button", { name: year }).tap();
+  await expect(page.locator("a[href='/watch/17']")).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
 
-  const row = await cards.evaluateAll((links) => ({
-    rows: new Set(links.map((link) => Math.round(link.getBoundingClientRect().top))).size,
-    pageScrollsSideways: document.documentElement.scrollWidth > window.innerWidth,
-  }));
+  const video = page.locator("[data-fake-player]");
 
-  expect(row).toEqual({ rows: 1, pageScrollsSideways: false });
+  await expect(video).toBeInViewport({ ratio: 1 });
+  expect(
+    await video.evaluate((element) => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+
+      return [0.05, 0.5, 0.95].every(
+        (down) => document.elementFromPoint(left + width / 2, top + height * down) === element,
+      );
+    }),
+  ).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+
+  // Picked from far down the list, an episode opens at its top.
+  await page.locator("a[href='/watch/16']").tap();
+  await expect(page).toHaveURL("/watch/16");
+  await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
 });
 
-// Phones resize the list as their toolbars slide away while the page scrolls.
-// The list used to re-centre on every resize, so scrolling down to the
-// related moments scrolled the list too, by itself.
-test("scrolling the page leaves the moments list where it is", async ({ page }) => {
-  await page.goto(`/watch/${TARGET.episode}?timestamp=${timestampOf(TARGET.index)}`);
-  await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(TARGET.index), inView: true });
+test("the moments around the one playing, then all of them", async ({ page }) => {
+  await page.goto(`/watch/${TARGET.episode}?timestamp=${timestampOf(20)}`);
+  await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(20), inView: true });
 
-  const list = page.locator("aside [data-index]").first().locator("..");
+  const shown = page.locator("aside [data-index]").filter({ visible: true });
 
-  // Browsing the list away from the playing moment...
-  await list.evaluate((element) => {
-    element.scrollTop = 0;
-  });
-
-  // ...then the toolbar sliding away: the page is taller, no wider.
-  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
-
-  await page.setViewportSize({ width, height: height + 80 });
-  await page.waitForTimeout(300);
-
-  expect(await list.evaluate((element) => element.scrollTop)).toBe(0);
+  await expect(shown).toHaveCount(8);
+  await expect(shown.first()).toContainText(clock(19));
+  await page.getByRole("button", { name: "Show every moment" }).tap();
+  await expect(shown).toHaveCount(40);
 });
 
 // A tapped element stays :hover on a phone, and the list doesn't follow

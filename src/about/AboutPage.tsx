@@ -4,8 +4,8 @@ const linkStyles = "text-ink underline decoration-line-strong underline-offset-3
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="mt-9 first:mt-0">
-    <h2 className="mb-2.5 text-[15px] font-semibold">{title}</h2>
-    <div className="flex flex-col gap-3 text-[14px]/[1.6] text-secondary">{children}</div>
+    <h2 className="mb-2.5 text-[20px] font-semibold tracking-[-0.03em]">{title}</h2>
+    <div className="flex flex-col gap-3 text-[16px]/[1.6] text-secondary">{children}</div>
   </section>
 );
 
@@ -21,7 +21,7 @@ export const AboutPage = () => {
 
   return (
     <main className="mx-auto max-w-[680px] px-6 pt-10 pb-18 mobile:px-4 mobile:pt-7">
-      <h1 className="mb-8 text-[24px]/[1.25] font-medium tracking-[-0.01em] mobile:text-[21px]/[1.25]">
+      <h1 className="mb-9 text-[42px]/[1.05] font-semibold tracking-[-0.04em] mobile:text-[32px]/[1.05]">
         About &amp; privacy
       </h1>
       <Section title="About PKA Index">

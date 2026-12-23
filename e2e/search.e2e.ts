@@ -1,10 +1,7 @@
-import { SOURCE, TARGET, clock, expect, playback, playingMoment, test } from "./fixtures";
+import { SOURCE, TARGET, clock, expect, playback, playingMoment, searchBox, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 const PLAYING = 1;
-const PAUSED = 2;
-
-const searchBox = (page: Page) => page.getByRole("textbox", { name: "Search every episode and moment" });
 
 test("finds moments, grouped by episode", async ({ page }) => {
   await page.goto("/");
@@ -46,13 +43,21 @@ test("a search with no matches says so", async ({ page }) => {
   await expect(page.locator("p", { hasText: "Nothing matches “zzzqqq”." })).toBeVisible();
 });
 
-test("a moment opens its episode, with that moment in view", async ({ page }) => {
+test("a moment plays with the results still open, and closing them leaves it playing", async ({ page }) => {
   await page.goto("/");
   await searchBox(page).fill("hellraiser");
-  await page.locator("[data-hit]", { hasText: TARGET.description }).click();
 
+  const hit = page.locator("[data-hit]", { hasText: TARGET.description });
+
+  await hit.click();
+  await expect(page).toHaveURL(`/watch/${TARGET.episode}?q=hellraiser`);
+  await expect.poll(async () => playback(page)).toEqual({ state: PLAYING, time: TARGET.index * 300 });
+  await expect(hit).toHaveAttribute("aria-current", "true");
+
+  await page.getByRole("button", { name: "Close" }).click();
   await expect(page).toHaveURL(`/watch/${TARGET.episode}`);
   await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(TARGET.index), inView: true });
+  expect(await playback(page)).toEqual({ state: PLAYING, time: TARGET.index * 300 });
 });
 
 test("arrow keys pick a moment and Enter plays it", async ({ page }) => {
@@ -66,27 +71,19 @@ test("arrow keys pick a moment and Enter plays it", async ({ page }) => {
   await box.press("ArrowDown");
   await box.press("Enter");
 
-  await expect(page).toHaveURL(`/watch/${TARGET.episode}`);
-  await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(TARGET.index), inView: true });
+  await expect(page).toHaveURL(`/watch/${TARGET.episode}?q=hellraiser`);
+  await expect.poll(async () => playback(page)).toEqual({ state: PLAYING, time: TARGET.index * 300 });
 });
 
-test("over an episode, the results pause it and closing returns to it", async ({ page }) => {
-  await page.goto(`/watch/${SOURCE.episode}?timestamp=${SOURCE.index * 300}`);
-  await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(SOURCE.index), inView: true });
-  // Playing, so there is something for the results to pause.
-  await page.locator(`aside [data-index='${SOURCE.index}']`).click();
-  await expect.poll(async () => playback(page)).toEqual({ state: PLAYING, time: SOURCE.index * 300 });
+test("Enter opens an episode when only its title matches", async ({ page }) => {
+  await page.goto("/");
 
   const box = searchBox(page);
 
-  await box.fill("kyle");
-  await expect(page.locator("[data-hit]").first()).toBeVisible();
-  await expect.poll(async () => playback(page)).toEqual({ state: PAUSED, time: SOURCE.index * 300 });
-  await box.press("Escape");
-
-  await expect(page).toHaveURL(new RegExp(`/watch/${SOURCE.episode}`, "u"));
-  await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(SOURCE.index), inView: true });
-  await expect.poll(async () => playback(page)).toEqual({ state: PLAYING, time: SOURCE.index * 300 });
+  await box.fill("number 14");
+  await expect(page.locator("[data-hit]")).toHaveCount(1);
+  await box.press("Enter");
+  await expect(page).toHaveURL("/watch/14?q=number+14");
 });
 
 // Episodes in the order the results list them, as numbers.
@@ -96,7 +93,7 @@ const listedEpisodes = async (page: Page) =>
     .evaluateAll((hits) => [
       ...new Set(
         hits.map((hit) =>
-          Number(hit.closest("section")?.querySelector("header a")?.getAttribute("href")?.split("/").pop()),
+          Number(hit.closest("section")?.querySelector("header a")?.getAttribute("href")?.match(/\d+/u)?.[0]),
         ),
       ),
     ]);
@@ -140,7 +137,7 @@ test("results load page by page as they scroll, in the sort chosen", async ({ pa
 // mounted, never sets its own again: closing them has to put it back.
 test("closing the results gives the tab back the page's title", async ({ page }) => {
   await page.goto(`/watch/${TARGET.episode}`);
-  await expect(page).toHaveTitle(/^12 · /u);
+  await expect(page).toHaveTitle(/guest number 12 · PKA Index$/u);
 
   const title = await page.title();
 

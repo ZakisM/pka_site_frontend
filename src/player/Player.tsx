@@ -53,12 +53,12 @@ export const Player = ({ videoId, start }: PlayerProps) => {
       {/* There is no iframe to draw over: its script never arrived. */}
       {failed && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
-          <p className="text-[14px]/[1.6] text-muted">
+          <p className="text-[15px]/[1.5] text-secondary">
             YouTube’s player didn’t load. A content blocker or the connection may be stopping it.
           </p>
           <button
             type="button"
-            className="cursor-pointer border border-line px-3.5 py-2 text-[13px] text-muted transition-colors duration-150 hover:border-line-strong hover:bg-raised hover:text-ink"
+            className="press glass h-11 cursor-pointer rounded-full px-5 font-medium hover:bg-white/20"
             onClick={player.retry}
           >
             Try again

@@ -1,70 +1,55 @@
 @import "tailwindcss";
 
-/* The desktop UI is the two-column layout: it needs width for the moments rail
-   And height for a player above it. Width alone is not enough — a phone in
-   Landscape is wide but short, while a tablet or an unfolded Galaxy Fold
-   (~850px wide) is both and should get the full layout. */
+/* Desktop is the two-column stage: a video with a panel beside it. It needs
+   width for the panel and height for the video, and more of the first: a phone
+   in landscape is wide but short, a tablet held upright is tall but narrow, and
+   both get the stacked layout. An unfolded Galaxy Fold (~850px wide) has room.
+   lib/layout asks the same question in JavaScript: change the two together. */
 @custom-variant desktop {
-  @media (min-width: 768px) and (min-height: 600px) {
+  @media (min-width: 768px) and (min-height: 600px) and (min-aspect-ratio: 1001 / 1000) {
     @slot;
   }
 }
 
 @custom-variant mobile {
-  @media (max-width: 767.98px) {
+  @media (max-width: 767.98px), (max-height: 599.98px), (max-aspect-ratio: 1 / 1) {
     @slot;
   }
-
-  @media (max-height: 599.98px) {
-    @slot;
-  }
-}
-
-/* The wordmark's letters (P K A I N D E X) from Raleway Black, OFL, subset
-   from @fontsource-variable/raleway: the whole family is ~50KB for one word.
-   At 3.5KB Vite inlines it into this stylesheet, so the logo never waits on a
-   request of its own. Regenerate with fontTools if the wordmark's text changes. */
-@font-face {
-  font-family: "Raleway Wordmark";
-  src: url("./assets/fonts/raleway-wordmark.woff2") format("woff2");
-  font-weight: 900;
-  font-display: block;
 }
 
 @theme {
-  /* The app's one entrance: a short fade where content swaps. Opacity only,
-     and quick — a longer fade's in-between frames read as a rendering bug. */
+  /* Where content swaps in place: a short fade. Opacity only, and quick — a
+     longer fade's in-between frames read as a rendering bug. */
   --animate-fade-in: pka-fade-in 0.15s ease-out;
 
-  /* Geist carries all UI copy; Raleway is only the wordmark — its old-style
-     Figures made episode numbers look uneven. */
   --font-sans: "Geist Variable", system-ui, -apple-system, sans-serif;
-  --font-raleway: "Raleway Wordmark", system-ui, sans-serif;
 
   /* High-chroma oklch, deliberately outside sRGB so wide-gamut (P3) displays
-     Render it more vividly than any hex could. The brand pack specifies
-     Oklch(0.59 0.1973 24.83) / #D02F35, but that reads duller on a P3 screen
-     And the user wants the vivid version — keep these values. */
+     render it more vividly than any hex could. The brand pack specifies
+     oklch(0.59 0.1973 24.83) / #D02F35, but that reads duller on a P3 screen
+     and the user wants the vivid version — keep these values. */
   --color-primary: oklch(0.64 0.245 27);
 
-  /* Near-neutral charcoal: a trace of warmth (oklch chroma 0.002) so the
-     Greys sit with the red, but no brown cast on screens without wide gamut.
-     Flat, hard edges: no gradients, glass or radius. Raised is a filled
-     Control or a selected row; hover sits above it. */
-  --color-bg: #0c0b0a;
-  --color-raised: #151413;
-  --color-hover: #1b1a1a;
+  /* Near black, lit by the video (.ambient). Every surface over it is a sheet
+     of white at low opacity, so it takes on that light too; only what is
+     playing or picked is solid white, with `on-white` text. */
+  --color-bg: #0b0c0e;
+  --color-on-white: #101114;
 
-  /* Ink ramp, the same lightness steps as before, neutralised. */
-  --color-ink: #f2f1f0;
-  --color-secondary: #b9b8b7;
-  --color-muted: #8b8a89;
-  --color-dim: #696867;
+  /* Ink ramp, translucent for the same reason. */
+  --color-ink: #f6f6f7;
+  --color-secondary: rgb(255 255 255 / 0.7);
+  --color-muted: rgb(255 255 255 / 0.54);
 
-  --color-line: rgb(242 241 240 / 0.08);
-  --color-line-strong: rgb(242 241 240 / 0.16);
+  /* A matched search word. */
+  --color-match: #ffcf4d;
 
-  --breakpoint-xs: 440px;
+  --color-line: rgb(255 255 255 / 0.09);
+  --color-line-strong: rgb(255 255 255 / 0.18);
+
+  /* The stage changing shape, and highlights sliding: the second overshoots. */
+  --ease-stage: cubic-bezier(0.22, 0.9, 0.28, 1);
+  --ease-spring: cubic-bezier(0.3, 1.2, 0.45, 1);
 }
 
 @layer base {
@@ -79,47 +64,45 @@
   html {
     background: var(--color-bg);
     color-scheme: dark;
-    /* Header height including its hairline; sticky rails sit under it. */
-    --header-h: 61px;
+    --header-h: 76px;
+    --pad: 32px;
+    --gap: 28px;
+    --rail: 384px;
+    /* As wide as the video can be with its title still on the first screen. */
+    --video-max: calc((100dvh - 232px) * 16 / 9);
 
-    @media (max-width: 767.98px), (max-height: 599.98px) {
-      --header-h: 57px;
+    @media (max-width: 1239.98px) {
+      --pad: 22px;
+      --gap: 20px;
+      --rail: clamp(290px, 34vw, 384px);
+    }
+
+    @variant mobile {
+      --header-h: 62px;
+      --pad: 16px;
     }
   }
 
   body {
-    @apply bg-bg font-sans text-ink antialiased;
+    @apply font-sans text-[15px] font-[450] tracking-[-0.006em] text-ink antialiased;
     /* Labels sit on the browser default leading; text that wraps sets its
-       Own. Tailwind's preflight would otherwise impose 1.5 everywhere. */
+       own. Tailwind's preflight would otherwise impose 1.5 everywhere. */
     line-height: normal;
   }
 
-  /* Drawn inside the element, so full-bleed rows and cells keep a clean
-     Frame instead of an outline floating in the gap beside them. */
   :focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: -2px;
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
   }
 
+  input:focus-visible,
   iframe:focus-visible {
     outline: none;
   }
 
-  /* The page under the search results keeps its position but cannot scroll;
-     The gutter stays reserved so nothing shifts as the scrollbar goes. */
-  html {
-    scrollbar-gutter: stable;
-  }
-
-  html.search-open {
-    overflow: hidden;
-  }
-
-  /* Matched search words: a step brighter and bolder than the text around
-     Them — enough to scan by, quiet enough not to compete with the result. */
   mark {
     background: none;
-    color: var(--color-ink);
+    color: var(--color-match);
     font-weight: 600;
   }
 
@@ -132,25 +115,736 @@
   }
 }
 
-/* The watch page's video width: as wide as its column allows, but never so
-   Tall that the episode bar below it falls off the first screen. */
-@utility watch-width {
-  width: min(100%, max(560px, calc((100dvh - var(--header-h) - 150px) * 16 / 9)));
+/* A raised surface: a sheet of light with a brighter top edge. */
+@utility glass {
+  background-color: rgb(255 255 255 / 0.07);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.07),
+    inset 0 1px 0 rgb(255 255 255 / 0.1);
+}
 
-  @media (max-width: 767.98px), (max-height: 599.98px) {
+/* Anything that can be pressed gives a little. */
+@utility press {
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    transform 0.18s var(--ease-stage);
+
+  &:active {
+    transform: scale(0.975);
+  }
+}
+
+/* What sits in the header's side columns. */
+@utility nav-button {
+  @apply press flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[13px] px-3.5 leading-5 font-medium whitespace-nowrap text-white/88 hover:bg-white/11 hover:text-ink aria-pressed:bg-white aria-pressed:text-on-white;
+
+  & > svg {
+    @apply size-4.5 opacity-85;
+
+    @media (max-width: 1239.98px) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 1239.98px) {
+    padding-inline: 9px;
+  }
+
+  @media (max-width: 939.98px) {
+    font-size: 14px;
+    padding-inline: 7px;
+  }
+}
+
+@utility tab-button {
+  @apply press flex h-13.5 cursor-pointer flex-col items-center justify-center gap-1 rounded-[15px] text-[12.5px] font-medium whitespace-nowrap text-white/84 aria-pressed:bg-white aria-pressed:text-on-white;
+
+  & > svg {
+    @apply size-4.5;
+  }
+}
+
+@layer components {
+  /* ---- Page ---- */
+
+  .ambient {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+  }
+
+  .ambient canvas {
+    position: absolute;
+    inset: 0;
     width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 1.4s;
+  }
+
+  .ambient canvas[data-loaded] {
+    opacity: 1;
+  }
+
+  .app-header {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 480px) 1fr;
+    align-items: center;
+    gap: 20px;
+    height: var(--header-h);
+    /* The stage's own width, so their edges line up. */
+    max-width: calc(var(--video-max) + var(--rail) + var(--gap) + var(--pad) * 2);
+    margin-inline: auto;
+    padding-inline: var(--pad);
+
+    /* Only as wide as leaves the buttons on the right their room on both
+       sides, or it would sit off centre. */
+    @media (min-width: 1240px) {
+      grid-template-columns: 1fr minmax(0, min(480px, 100vw - 872px)) 1fr;
+    }
+
+    @media (max-width: 1239.98px) {
+      grid-template-columns: 1fr minmax(0, 340px) 1fr;
+      gap: 10px;
+    }
+
+    @variant mobile {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: clamp(6px, 2.4vw, 10px);
+      max-width: none;
+      /* Solid: a blur here is worked out again on every frame of a scroll. */
+      background: #101114;
+    }
+
+    /* The video scrolls with the page there, and nothing may pass over it. */
+    @media (max-height: 599.98px) and (min-aspect-ratio: 1 / 1) {
+      position: static;
+    }
+  }
+
+  .search-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 46px;
+    min-width: 0;
+    border-radius: 14px;
+    background: rgb(255 255 255 / 0.11);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.08),
+      inset 0 1px 0 rgb(255 255 255 / 0.12);
+    transition:
+      background 0.2s,
+      box-shadow 0.2s;
+
+    &:hover {
+      background: rgb(255 255 255 / 0.15);
+    }
+
+    &:focus-within {
+      background: rgb(255 255 255 / 0.18);
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
+    }
+
+    @variant mobile {
+      height: 44px;
+    }
+  }
+
+  .app-tabs {
+    position: fixed;
+    inset: auto 10px calc(10px + env(safe-area-inset-bottom)) 10px;
+    z-index: 40;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    max-width: 560px;
+    margin-inline: auto;
+    padding: 5px;
+    border-radius: 20px;
+    background: #2a2b2e;
+    box-shadow:
+      0 14px 44px rgb(0 0 0 / 0.65),
+      inset 0 0 0 1px rgb(255 255 255 / 0.09);
+
+    @variant mobile {
+      display: grid;
+    }
+
+    @media (max-height: 599.98px) and (min-aspect-ratio: 1 / 1) {
+      position: static;
+      margin: 24px auto;
+    }
+  }
+
+  /* ---- Stage ----
+     Every length follows from which panel is showing. They change at once;
+     stage/useStageMotion makes the change one movement, without transitions
+     here, which would lay the page out again on every frame. */
+
+  .stage-box {
+    container-type: inline-size;
+  }
+
+  .stage {
+    --in: min(100cqw - var(--pad) * 2, var(--video-max) + var(--rail) + var(--gap));
+    --side: var(--rail);
+    --video: calc(var(--in) - var(--gap) - var(--side));
+    --tall: calc(100dvh - var(--header-h) - 32px);
+    --panel-h: calc(var(--video) * 9 / 16);
+    /* The episode list's width, which it keeps while hidden. */
+    --browse: calc(var(--in) - var(--gap) - clamp(356px, 27cqw, 440px));
+
+    position: relative;
+    width: var(--in);
+    min-height: calc(100dvh - var(--header-h));
+    margin-inline: auto;
+    padding: 4px 0 28px;
+  }
+
+  .stage[data-panel="welcome"] {
+    --side: max(var(--rail), min(430px, 38cqw));
+  }
+
+  .stage[data-panel="search"] {
+    --side: max(var(--rail), min(540px, var(--in) * 0.42));
+    --panel-h: var(--tall);
+  }
+
+  /* Leaves YouTube's player at least 356px, so it is never under 200px tall. */
+  .stage[data-panel="browse"] {
+    --side: var(--browse);
+    --panel-h: var(--tall);
+  }
+
+  .stage-video,
+  .stage-bar {
+    width: var(--video);
+    transform-origin: 0 0;
+  }
+
+  .stage[data-panel="moments"] .stage-bar,
+  .stage[data-panel="welcome"] .stage-bar {
+    width: var(--in);
+  }
+
+  .stage-frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    box-shadow:
+      0 30px 90px -20px rgb(0 0 0 / 0.8),
+      0 0 0 1px rgb(255 255 255 / 0.07);
+  }
+
+  /* A picture is landing here (lib/flight): nothing may cover the player, so
+     it is put away until the picture has gone. */
+  .stage-frame[data-landing] > * {
+    visibility: hidden;
+  }
+
+  .flight {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 50;
+    max-width: none;
+    object-fit: cover;
+    pointer-events: none;
+  }
+
+  /* Over the shadow the video casts, which otherwise greys the title. */
+  .stage-bar,
+  .stage-related {
+    position: relative;
+    z-index: 1;
+  }
+
+  .stage-bar {
+    padding-top: 22px;
+  }
+
+  .episode-bar {
+    display: flex;
+    align-items: flex-start;
+    /* Beside a wide panel there isn't width for both: the controls drop under. */
+    flex-wrap: wrap;
+    gap: 14px 24px;
+  }
+
+  .episode-title {
+    font-size: clamp(27px, 2.7vw, 42px);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  .episode-title[data-long] {
+    font-size: clamp(23px, 2vw, 32px);
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+  }
+
+  .stage[data-panel="browse"] .episode-title {
+    font-size: 20px;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+  }
+
+  .episode-controls {
+    display: flex;
+    flex-shrink: 0;
+    gap: 8px;
+    padding-top: 2px;
+  }
+
+  .stage[data-panel="browse"] .episode-controls {
+    display: none;
+  }
+
+  /* As tall as the panel beside it. */
+  .stage[data-panel="browse"] .stage-bar {
+    display: flex;
+    flex-direction: column;
+    height: calc(var(--tall) - var(--video) * 9 / 16);
+  }
+
+  /* Rows that don't fit wrap into a second column, out of sight, so none is
+     ever cut in half. */
+  .up-next {
+    display: flex;
+    flex-flow: column wrap;
+    min-height: 0;
+    margin-top: 20px;
+    padding: 8px;
+    overflow: hidden;
+    border-radius: 16px;
+  }
+
+  .stage-panel {
+    position: absolute;
+    top: 4px;
+    right: 0;
+    width: var(--side);
+    height: var(--panel-h);
+  }
+
+  .panel-glass,
+  .panel-clip,
+  .panel-slide {
+    position: absolute;
+    inset: 0;
+  }
+
+  .panel-glass {
+    border-radius: 16px;
+    transform-origin: 100% 0;
+  }
+
+  .panel-clip {
+    overflow: hidden;
+    border-radius: 16px;
+  }
+
+  .stage-related {
+    margin: 30px -10px 0;
+  }
+
+  /* What the panel can hold, one over another. */
+  .panel-layer,
+  .panel-scroll {
+    position: absolute;
+    inset: 0;
+    transition: opacity 0.25s;
+  }
+
+  .panel-layer {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panel-scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  /* Hundreds of cards: never laid out again for a panel they aren't in. Nor
+     styled: what the stage changes per panel is pinned, so it isn't passed on. */
+  .panel-browse {
+    --side: 0px;
+    --video: 0px;
+    --panel-h: 0px;
+
+    left: auto;
+    width: var(--browse);
+    mask: linear-gradient(#000 calc(100% - 44px), transparent);
+    height: var(--tall);
+    contain: strict;
+  }
+
+  .panel-layer[data-shown="false"],
+  .panel-scroll[data-shown="false"] {
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 0.2s,
+      visibility 0s 0.2s;
+  }
+
+  .panel-in {
+    animation: pka-fade-in 0.3s 0.06s ease-out both;
+  }
+
+  /* Rows run out under the panel's edges rather than being cut by them. */
+  .panel-fade,
+  .moments {
+    mask: linear-gradient(transparent, #000 24px, #000 calc(100% - 44px), transparent);
+  }
+
+  .moments {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    padding: 14px 8px 34px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  /* White, behind the text it picks out, and sliding to the next. */
+  .pill {
+    position: absolute;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.3);
+    pointer-events: none;
+    transition:
+      transform 0.5s var(--ease-spring),
+      width 0.4s var(--ease-stage),
+      height 0.4s var(--ease-stage);
+  }
+
+  .moment {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 16px;
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-weight: 500;
+    line-height: 1.32;
+    letter-spacing: -0.011em;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      color 0.3s,
+      background-color 0.15s;
+
+    & time {
+      font-size: 13.5px;
+      font-weight: 450;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-muted);
+      transition: color 0.3s;
+    }
+
+    &[data-past] {
+      color: rgb(255 255 255 / 0.56);
+    }
+
+    &:not([data-active]):hover,
+    &[data-selected] {
+      background: rgb(255 255 255 / 0.11);
+      color: var(--color-ink);
+    }
+
+    &[data-active] {
+      color: var(--color-on-white);
+      font-weight: 600;
+    }
+
+    &[data-active] time {
+      color: rgb(16 17 20 / 0.7);
+    }
+
+    @variant mobile {
+      padding: 13px 8px;
+      font-size: 16px;
+    }
+  }
+
+  .up-next .moment {
+    flex-shrink: 0;
+  }
+
+  .moment-hit {
+    scroll-margin-block: 48px;
+
+    &[data-active] {
+      background: #fff;
+    }
+
+    &[data-active] mark {
+      color: #b42318;
+    }
+
+    @variant mobile {
+      scroll-margin-top: calc(var(--under-video) + 8px);
+      scroll-margin-bottom: 96px;
+    }
+  }
+
+  .episodes-bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 16px;
+    margin-inline: -14px;
+    padding: 12px 14px;
+    /* Solid rather than blurred, as cards scroll under it. */
+    background: #1c1d20;
+    border-radius: 16px 16px 0 0;
+    /* The panel's own outline, which this covers, and a line beneath. */
+    box-shadow:
+      inset 1px 0 0 rgb(255 255 255 / 0.09),
+      inset -1px 0 0 rgb(255 255 255 / 0.09),
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      0 1px 0 rgb(255 255 255 / 0.09);
+
+    /* The panel's width, less its padding: no room for both in a row. */
+    @container browse (max-width: 890px) {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+
+  .year-strip {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  /* The columns are counted here, not by auto-fill, so a card's height is known
+     before it is laid out: only those near the screen are, and a jump to a year
+     still lands on it. */
+  .panel-browse {
+    --cols: 2;
+    --card-gap: 4px;
+
+    container: browse / inline-size;
+    padding-inline: 14px;
+  }
+
+  .episode-wall {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: var(--card-gap);
+
+    @container browse (min-width: 592px) {
+      --cols: 3;
+    }
+
+    @container browse (min-width: 792px) {
+      --cols: 4;
+    }
+
+    @container browse (min-width: 992px) {
+      --cols: 5;
+    }
+
+    @container browse (min-width: 1192px) {
+      --cols: 6;
+    }
+
+    @container browse (min-width: 1392px) {
+      --cols: 7;
+    }
+  }
+
+  .episode-card {
+    --card: calc((100cqw - var(--card-gap) * (var(--cols) - 1)) / var(--cols));
+    /* Three lines of title and one of facts. (The size below leaves out padding.) */
+    --words: 76px;
+
+    contain-intrinsic-height: calc((var(--card) - 16px) * 9 / 16 + 10px + var(--words));
+    content-visibility: auto;
+  }
+
+  .episode-words {
+    height: var(--words);
+  }
+
+  /* ---- Stacked: the video stays, and everything else changes beneath it ---- */
+
+  @variant mobile {
+    body {
+      padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    }
+
+    .stage {
+      --in: 100cqw;
+      --video: 100cqw;
+      --video-h: max(200px, 56.25cqw);
+      /* Where the page shows from, under the header and the stuck video. */
+      --under-video: calc(var(--header-h) + var(--video-h));
+
+      width: auto;
+      min-height: 100dvh;
+      padding: 0;
+    }
+
+    .stage-video {
+      position: sticky;
+      top: var(--header-h);
+      z-index: 20;
+    }
+
+    .stage-frame {
+      height: var(--video-h);
+      margin-inline: auto;
+      aspect-ratio: auto;
+      box-shadow: none;
+    }
+
+    .stage .stage-bar {
+      width: auto;
+      padding: 17px 16px 0;
+    }
+
+    .stage:not([data-panel="moments"]) .stage-bar {
+      display: none;
+    }
+
+    .episode-bar {
+      flex-wrap: nowrap;
+      gap: 12px;
+    }
+
+    .episode-title {
+      font-size: 27px;
+    }
+
+    .episode-title[data-long] {
+      font-size: clamp(19px, 5.4vw, 21px);
+      text-wrap: pretty;
+    }
+
+    .stage-panel {
+      position: static;
+      width: auto;
+      height: auto;
+    }
+
+    .panel-glass {
+      display: none;
+    }
+
+    .panel-clip,
+    .panel-slide {
+      position: static;
+      overflow: visible;
+    }
+
+    .panel-layer,
+    .panel-scroll {
+      position: relative;
+      inset: auto;
+      overflow: visible;
+    }
+
+    .panel-browse {
+      --card-gap: 2px;
+
+      padding-inline: 8px;
+      mask: none;
+      width: auto;
+      height: auto;
+      contain: none;
+    }
+
+    .panel-layer[data-shown="false"],
+    .panel-scroll[data-shown="false"] {
+      display: none;
+    }
+
+    .panel-fade,
+    .moments {
+      mask: none;
+      overflow: visible;
+    }
+
+    .moments {
+      padding: 12px 8px 0;
+    }
+
+    .stage-related {
+      margin: 32px 6px 0;
+    }
+
+    .episodes-bar {
+      top: var(--under-video);
+      display: block;
+      margin-inline: -8px;
+      padding: 8px;
+      border-radius: 0;
+      box-shadow: 0 1px 0 rgb(255 255 255 / 0.09);
+    }
+
+    /* Runs off the edge of the screen, fading, to say there are more. */
+    .year-strip {
+      max-width: none;
+      margin-inline: -8px;
+      padding-inline: 8px 32px;
+      mask: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+    }
+
+    .episodes-bar > :last-child {
+      margin-top: 6px;
+    }
+  }
+
+  /* Too short to keep the video in view and read anything too: it scrolls, but
+     leaves enough showing under it to say there is more. */
+  @media (max-height: 599.98px) and (min-aspect-ratio: 1 / 1) {
+    .stage {
+      --video-h: max(200px, min(56.25cqw, 100dvh - 150px));
+      --under-video: 0px;
+    }
+
+    .stage-video {
+      position: relative;
+      top: 0;
+    }
+
+    .stage-frame {
+      width: calc(var(--video-h) * 16 / 9);
+      max-width: 100%;
+    }
   }
 }
 
 /* PKA Index loading states, from pka_index_brand_assets/loaders/pka-loaders.css.
    Pure CSS: no runtime, no images. Wired to the theme tokens rather than the
-   Pack's literals so there is one source of truth for the red. */
+   pack's literals so there is one source of truth for the red. */
 @layer components {
   .pka-scan {
     position: relative;
     height: 2px;
     overflow: hidden;
-    background: var(--color-hover);
+    background: rgb(255 255 255 / 0.1);
   }
 
   .pka-scan::after {
@@ -220,11 +914,11 @@
     position: relative;
     display: block;
     overflow: hidden;
-    background: var(--color-hover);
+    background: rgb(255 255 255 / 0.1);
   }
 
   .pka-sk--soft {
-    background: var(--color-raised);
+    background: rgb(255 255 255 / 0.06);
   }
 
   .pka-sk::after {

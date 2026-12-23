@@ -1,40 +1,28 @@
-import { Check, Copy } from "lucide-react";
-import { formatEpisodeNumber, formatShortDate, formatTimestamp } from "@/lib/time";
-import { useEffect, useRef, useState } from "react";
-import { useLocation, useSearch } from "@tanstack/react-router";
+import { Check, Link2, ListFilter, SkipBack, SkipForward } from "lucide-react";
+import { displayTitle, numberBeside } from "@/lib/titles";
+import { formatDuration, formatEpisodeNumber, formatShortDate, formatTimestamp } from "@/lib/time";
+import type { MomentFilter } from "./useMomentFilter";
 import type { PkaEpisodeWithAll } from "@/lib/api";
-import { displayTitle } from "@/lib/titles";
-import { spend } from "@/lib/intents";
+import { player } from "@/player/controller";
 import { usePosition } from "@/player/watchHistory";
+import { useState } from "react";
 
 const COPIED_FEEDBACK_MS = 1600;
+// Longer titles are set smaller, to keep to a line or two.
+const LONG_TITLE = 34;
 
-/** Number, title and facts under the player, with the episode's actions. */
-export const EpisodeBar = ({ episode }: { episode: PkaEpisodeWithAll }) => {
-  const { videoId, title, lengthSeconds } = episode.youtubeDetails;
-  const position = usePosition(videoId);
+const roundButton =
+  "press glass flex h-11.5 min-w-11.5 cursor-pointer items-center justify-center gap-2 rounded-full leading-5 font-medium hover:bg-white/20 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-white/7";
+
+const CopyLink = ({ episodeNumber, seconds }: { episodeNumber: number; seconds: number }) => {
   const [copied, setCopied] = useState(false);
-
-  // A search result opened here asks for focus on the title (see lib/intents),
-  // once the results are off the page: under them it is inert and can't take it.
-  const titleRef = useRef<HTMLHeadingElement | null>(null);
-  const arrival = useLocation({ select: (location) => location.state.arrive });
-  const covered = useSearch({ strict: false, select: (search) => search.q !== undefined });
-  const episodeNumber = episode.episode.number;
-
-  useEffect(() => {
-    if (!covered && arrival?.episodeNumber === episodeNumber && spend(arrival.id)) {
-      titleRef.current?.focus({ preventScroll: true });
-    }
-  }, [covered, arrival, episodeNumber]);
-
-  const shareFrom = Math.floor(position);
+  const label = copied ? "Link copied" : `Copy link to ${formatTimestamp(seconds)}`;
 
   // The URL is the one place a timestamp still belongs: for other people.
-  const copyLink = async () => {
-    const url = new URL(`/watch/${formatEpisodeNumber(episode.episode.number)}`, globalThis.location.origin);
+  const copy = async () => {
+    const url = new URL(`/watch/${formatEpisodeNumber(episodeNumber)}`, globalThis.location.origin);
 
-    url.searchParams.set("timestamp", String(shareFrom));
+    url.searchParams.set("timestamp", String(seconds));
 
     try {
       await navigator.clipboard.writeText(url.toString());
@@ -46,38 +34,93 @@ export const EpisodeBar = ({ episode }: { episode: PkaEpisodeWithAll }) => {
   };
 
   return (
-    <section className="mt-4 animate-fade-in mobile:mx-4 mobile:mt-3">
-      {/* The same shape as an episode card: number and facts, then the title. */}
-      <div className="flex items-center gap-2 text-[13px] tabular-nums text-muted">
-        <span className="text-[14px] font-bold text-ink">{formatEpisodeNumber(episode.episode.number)}</span>
-        <span>{formatShortDate(episode.episode.uploadDate)}</span>
-        <span className="text-dim">·</span>
-        <span>{formatTimestamp(lengthSeconds)}</span>
-        <button
-          type="button"
-          aria-label={copied ? "Link copied" : `Copy a link to ${formatTimestamp(shareFrom)}`}
-          title={copied ? "Link copied" : `Copy a link to ${formatTimestamp(shareFrom)}`}
-          className="-my-1.5 -mr-2 ml-auto grid size-8 shrink-0 cursor-pointer place-items-center text-muted transition-colors duration-150 hover:bg-raised hover:text-ink"
-          onClick={() => {
-            void copyLink();
-          }}
-        >
-          {copied ? (
-            <Check className="size-4 animate-fade-in stroke-2 text-ink" />
-          ) : (
-            <Copy className="size-4 stroke-[1.75]" />
-          )}
-        </button>
-        {/* Read out when it changes; the button's own new label may not be. */}
-        <output className="sr-only">{copied ? "Link copied" : ""}</output>
-      </div>
-      <h1
-        ref={titleRef}
-        tabIndex={-1}
-        className="outline-none mt-1.5 text-[22px]/[1.3] font-medium tracking-[-0.01em] text-pretty mobile:text-[18px]/[1.3]"
+    <>
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        className={`${roundButton} px-4 mobile:px-0`}
+        onClick={() => {
+          void copy();
+        }}
       >
-        {displayTitle(title)}
-      </h1>
+        {copied ? <Check className="size-4.5" /> : <Link2 className="size-4.5" />}
+        <span className="mobile:hidden">{copied ? "Copied" : "Copy link"}</span>
+      </button>
+      {/* Read out when it changes; the button's own new label may not be. */}
+      <output className="sr-only">{copied ? "Link copied" : ""}</output>
+    </>
+  );
+};
+
+interface EpisodeBarProps {
+  episode: PkaEpisodeWithAll;
+  activeIndex: number;
+  filter: MomentFilter;
+  momentsShown: boolean;
+}
+
+/** Title and facts under the player, with the episode's controls. */
+export const EpisodeBar = ({ episode, activeIndex, filter, momentsShown }: EpisodeBarProps) => {
+  const { videoId, title: rawTitle, lengthSeconds } = episode.youtubeDetails;
+  const { events } = episode;
+  const position = usePosition(videoId);
+  const title = displayTitle(rawTitle);
+  const number = numberBeside(title, episode.episode.number);
+  const previous = events[activeIndex - 1];
+  const next = events[activeIndex + 1];
+
+  return (
+    <section className="episode-bar">
+      <div className="min-w-0 flex-[1_1_300px] mobile:basis-0">
+        <h1 data-long={title.length > LONG_TITLE ? true : undefined} className="episode-title">
+          {title}
+        </h1>
+        <p className="mt-2 flex flex-wrap gap-x-4 text-[16px] text-secondary tabular-nums mobile:mt-1.5 mobile:gap-x-3 mobile:text-[14.5px]">
+          {number !== undefined && <span>{number}</span>}
+          <span>{formatShortDate(episode.episode.uploadDate)}</span>
+          <span>{formatDuration(lengthSeconds)}</span>
+        </p>
+      </div>
+      <div className="episode-controls">
+        {momentsShown && events.length > 0 && (
+          <button
+            type="button"
+            aria-label="Find in this episode"
+            title="Find in this episode"
+            aria-pressed={filter.text !== null}
+            className={`${roundButton} aria-pressed:bg-white aria-pressed:text-on-white`}
+            onClick={() => filter.set(filter.text === null ? "" : null)}
+          >
+            <ListFilter className="size-4.5" />
+          </button>
+        )}
+        {events.length > 0 && (
+          <>
+            <button
+              type="button"
+              aria-label="Previous moment"
+              title="Previous moment"
+              disabled={!previous}
+              className={`${roundButton} mobile:hidden`}
+              onClick={() => previous && player.seek(previous.timestamp)}
+            >
+              <SkipBack className="size-4 fill-current" />
+            </button>
+            <button
+              type="button"
+              aria-label="Next moment"
+              title="Next moment"
+              disabled={!next}
+              className={`${roundButton} mobile:hidden`}
+              onClick={() => next && player.seek(next.timestamp)}
+            >
+              <SkipForward className="size-4 fill-current" />
+            </button>
+          </>
+        )}
+        <CopyLink episodeNumber={episode.episode.number} seconds={Math.floor(position)} />
+      </div>
     </section>
   );
 };

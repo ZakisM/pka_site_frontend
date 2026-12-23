@@ -1,39 +1,34 @@
-import { SOURCE, TARGET, clock, expect, test } from "./fixtures";
-import type { Page } from "@playwright/test";
+import { SOURCE, TARGET, clock, expect, searchBox, test } from "./fixtures";
 
-const searchBox = (page: Page) => page.getByRole("textbox", { name: "Search every episode and moment" });
-
-// Opening a result takes focus out of the search box (on phones, to put the
-// keyboard away) and left it on nothing: a keyboard or screen reader user
-// landed on the episode without being told, at the top of the page.
-test("opening a result moves focus to the episode's title", async ({ page }) => {
+// Playing a result leaves the results, and focus, where they were, so the
+// arrow keys go straight on to the next.
+test("playing a result keeps focus in the search box", async ({ page }) => {
   await page.goto("/");
 
   const box = searchBox(page);
-  const title = page.getByRole("heading", { level: 1 });
 
   await box.fill("hellraiser");
   await expect(page.locator("[data-hit]")).toHaveCount(2);
   await box.press("ArrowDown");
+  await box.press("Enter");
+  await expect(page).toHaveURL(`/watch/${SOURCE.episode}?q=hellraiser`);
+  await expect(box).toBeFocused();
   await box.press("ArrowDown");
   await box.press("Enter");
-  await expect(page).toHaveURL(`/watch/${TARGET.episode}`);
-  await expect(title).toBeFocused();
+  await expect(page).toHaveURL(`/watch/${TARGET.episode}?q=hellraiser`);
+  await expect(box).toBeFocused();
+});
 
-  // And when the result is in the episode already underneath.
-  await box.click();
-  await expect(page.locator("[data-hit]")).toHaveCount(2);
-  await page.locator("[data-hit]", { hasText: TARGET.description }).click();
-  await expect(page.locator("[data-hit]")).toHaveCount(0);
-  await expect(title).toBeFocused();
-
-  // Once: coming Back to the episode doesn't take focus again.
-  await page.getByRole("link", { name: "About & privacy" }).click();
-  await expect(page).toHaveURL("/about");
-  await page.goBack();
-  await expect(page).toHaveURL(`/watch/${TARGET.episode}`);
-  await expect(page.getByRole("textbox", { name: "Filter moments" })).toBeVisible();
-  await expect(title).not.toBeFocused();
+// Panels that aren't showing stay mounted: they must not be reachable.
+test("a hidden panel is out of reach of the keyboard and screen readers", async ({ page }) => {
+  await page.goto(`/watch/${TARGET.episode}`);
+  await expect(page.getByRole("complementary", { name: "Moments" })).toBeVisible();
+  await page.getByRole("button", { name: "All episodes" }).click();
+  await expect(page.getByRole("region", { name: "All episodes" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Moments" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("region", { name: "All episodes" })).toHaveCount(0);
+  await expect(page.getByRole("complementary", { name: "Moments" })).toBeVisible();
 });
 
 // Focus stays in the search box while the results change under it and the

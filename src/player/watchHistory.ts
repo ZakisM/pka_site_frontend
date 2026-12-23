@@ -71,7 +71,8 @@ export const claimPosition = (videoId: string | null) => {
 
 export const usePosition = (videoId: string) => useSyncExternalStore(positions.subscribe, () => positionOf(videoId));
 
-export const usePositions = () => useStore(positions);
+/** Every position as it is now, for a list that shouldn't reshuffle as one plays. */
+export const currentPositions = () => positions.get();
 
 const RECENT_KEY = "recent-episodes";
 const RECENT_LIMIT = 30;
@@ -82,11 +83,14 @@ const loadRecent = () => {
   return Array.isArray(stored) ? stored.filter((value) => typeof value === "number") : [];
 };
 
-// Episode numbers, most recently opened first: the order of the home page's
-// "Continue watching". Positions alone carry no time, so they can't order it.
+// Episode numbers, most recently opened first: home opens on the
+// first. Positions alone carry no time, so they can't say which that is.
 const recentEpisodes = createStore<readonly number[]>(loadRecent(), (value) => writeJson(local, RECENT_KEY, value));
 
 export const useRecentEpisodes = () => useStore(recentEpisodes);
+
+/** The episode opened last, if any has been. */
+export const lastEpisode = () => recentEpisodes.get()[0];
 
 // Another tab watching keeps this one current, except for the video this
 // tab's own player has loaded (see claimPosition).
