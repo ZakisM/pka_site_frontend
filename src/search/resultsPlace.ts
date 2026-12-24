@@ -1,5 +1,7 @@
 import { isStacked, scrollerOf, unpin } from "@/lib/layout";
 import type { SearchSort } from "@/lib/api";
+import { firstResultFrom } from "@/lib/inView";
+import { showNear } from "./farAway";
 
 /**
  * Where each search was left, for this session: opening it again from the box
@@ -30,31 +32,10 @@ export const forgetPlace = (query: string) => {
   places.delete(keyOf(query, "matches"));
 };
 
-/** They are in order down the page, so the first in view is found in a few looks. */
-const firstInView = (items: HTMLElement[], top: number) => {
-  let low = 0;
-  let high = items.length;
-
-  while (low < high) {
-    const middle = Math.floor((low + high) / 2);
-
-    if ((items[middle]?.getBoundingClientRect().top ?? 0) < top) {
-      low = middle + 1;
-    } else {
-      high = middle;
-    }
-  }
-
-  return items[low];
-};
-
 export const recordPlace = (panel: HTMLElement, query: string, sort: SearchSort) => {
   const key = keyOf(query, sort);
   const top = viewTop(panel);
-  const item =
-    scrollerOf(panel).scrollTop > TOP_PX
-      ? firstInView([...panel.querySelectorAll<HTMLElement>("[data-at]")], top)
-      : undefined;
+  const item = scrollerOf(panel).scrollTop > TOP_PX ? firstResultFrom(panel, "[data-at]", top) : undefined;
 
   if (item?.dataset.at === undefined) {
     places.delete(key);
@@ -78,4 +59,6 @@ export const goToPlace = (panel: HTMLElement, query: string, sort: SearchSort) =
   } else {
     places.delete(keyOf(query, sort));
   }
+
+  showNear(panel);
 };

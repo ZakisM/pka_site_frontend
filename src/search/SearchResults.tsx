@@ -1,6 +1,6 @@
 import { ResultGroup, ResultGroupSkeleton } from "./ResultGroup";
 import { isStacked, scrollerOf, showVideo } from "@/lib/layout";
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { CloseSearch } from "./CloseSearch";
 import { PillGroup } from "@/ui/PillGroup";
@@ -157,6 +157,8 @@ export const SearchResults = ({ query, scrollRoot, playingEpisode, playing }: Se
   // The results are laid out again as they move over for the video: the one
   // picked stays where it was on screen, or has been scrolled to since.
   const shape = useStageShape();
+  // eslint-disable-next-line react/hook-use-state -- as it was at first, for good: nothing sets it
+  const [openedAs] = useState(shape);
   const pickedAtRef = useRef<{ element: Element; offset: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -248,6 +250,7 @@ export const SearchResults = ({ query, scrollRoot, playingEpisode, playing }: Se
                     terms={terms}
                     watching={group.episode.episodeNumber === playingEpisode}
                     playing={playing?.episodeNumber === group.episode.episodeNumber ? playing.timestamp : undefined}
+                    openedAs={openedAs}
                     onPlay={play}
                     onMore={more}
                   />

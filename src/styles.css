@@ -836,9 +836,15 @@
     opacity: 0;
   }
 
-  /* Seen to go, by an animation (stage/panelSwap). */
+  /* Seen to go, by an animation (stage/panelSwap). Too soon for its soft edges
+     to be missed, and they are among the most there is to draw. */
   .stage [data-leaving] {
     visibility: visible;
+    mask: none;
+
+    & .moments {
+      mask: none;
+    }
   }
 
   .panel-in {
@@ -1536,6 +1542,24 @@
 
 ::view-transition {
   pointer-events: none;
+}
+
+/* Set on the page's root by stage/useStageMotion, and passed on only as far as
+   the picture: inherited, each would have everything on the page styled again. */
+@property --player-at {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --player-from {
+  syntax: "*";
+  inherits: false;
+}
+
+::view-transition,
+::view-transition-group(player) {
+  --player-at: inherit;
+  --player-from: inherit;
 }
 
 /* As long as the rest of the stage takes, and by the same curve. */

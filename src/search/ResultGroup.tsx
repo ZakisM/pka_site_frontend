@@ -1,11 +1,11 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { displayTitle, numberBeside } from "@/lib/titles";
 import { formatDuration, formatEpisodeNumber, formatShortDate, formatTimestamp, pluralise } from "@/lib/time";
-import { useEffect, useRef } from "react";
+import { lastHeight, markFarAway } from "./farAway";
+import { useEffect, useRef, useState } from "react";
 import { Highlight } from "@/ui/Highlight";
 import type { SearchGroup } from "@/lib/api";
 import { Thumbnail } from "@/ui/Thumbnail";
-import { markFarAway } from "./farAway";
 import { playFrom } from "@/lib/intents";
 import { useEpisodeProgress } from "@/player/useEpisodeProgress";
 
@@ -23,12 +23,14 @@ interface ResultGroupProps {
   watching: boolean;
   // Where the moment playing starts, if it is one of this episode's.
   playing: number | undefined;
+  // The stage's shape when the results were opened.
+  openedAs: string;
   onPlay: (episodeNumber: number, seconds: number) => void;
   onMore: (episodeNumber: number) => void;
 }
 
 /** An episode, and every moment in it that matched. */
-export const ResultGroup = ({ group, query, terms, watching, playing, onPlay, onMore }: ResultGroupProps) => {
+export const ResultGroup = ({ group, query, terms, watching, playing, openedAs, onPlay, onMore }: ResultGroupProps) => {
   const { episode, matchCount, hits } = group;
   const progress = useEpisodeProgress(episode);
   const episodeId = String(formatEpisodeNumber(episode.episodeNumber));
@@ -38,10 +40,21 @@ export const ResultGroup = ({ group, query, terms, watching, playing, onPlay, on
   const navigate = useNavigate();
   const groupRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => (groupRef.current ? markFarAway(groupRef.current) : undefined), []);
+  const name = `${query}|${episodeId}`;
+  // Rendered so from the start: anything measured before an effect could say it
+  // has every episode laid out.
+  // eslint-disable-next-line react/hook-use-state -- as it was at first, for good: nothing sets it
+  const [height] = useState(() => lastHeight(name, openedAs));
+
+  useEffect(() => (groupRef.current ? markFarAway(groupRef.current, name) : undefined), [name]);
 
   return (
-    <section ref={groupRef} className={`result-group ${groupStyles}`}>
+    <section
+      ref={groupRef}
+      data-far={height === undefined ? undefined : ""}
+      style={height === undefined ? undefined : { containIntrinsicHeight: `auto ${height}px` }}
+      className={`result-group ${groupStyles}`}
+    >
       <header data-at={episodeId} className="mb-1">
         <Link
           to="/watch/$episodeId"

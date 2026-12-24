@@ -1,22 +1,30 @@
 import { isStacked, onLayoutFlip, scrollerOf } from "@/lib/layout";
+import { firstResultFrom } from "@/lib/inView";
 import { placeInWall } from "@/lib/wall";
 import { useEffect } from "react";
 
-const ITEMS = ".panel-scroll[data-shown='true'] :is([data-hit], .episode-card)";
+const SHOWN = ".panel-scroll[data-shown='true']";
 // After the last scroll event: often enough, and never in the way of one.
 const RESTED_MS = 120;
 
 /** The first item in sight, and how far down the screen it is. */
 const firstInSight = (stage: HTMLElement) => {
-  const items = [...stage.querySelectorAll<HTMLElement>(ITEMS)];
+  const list = stage.querySelector<HTMLElement>(SHOWN);
+  const first = list?.querySelector(":is([data-hit], .episode-card)");
   const video = stage.querySelector(".stage-video")?.getBoundingClientRect();
   const panel = stage.querySelector(".stage-panel")?.getBoundingClientRect();
   // Under the video or beside it, whichever the panel is.
   const top = panel && video && panel.left < video.right ? Math.max(video.bottom, panel.top) : (panel?.top ?? 0);
 
-  return items[0] && items[0].getBoundingClientRect().top < top - 1
-    ? items.find((item) => item.getBoundingClientRect().top >= top)
-    : undefined;
+  if (!list || !first || first.getBoundingClientRect().top >= top - 1) {
+    return;
+  }
+
+  // Only the cards near the screen exist (browse/useWindow): few to look through.
+  return (
+    firstResultFrom(list, "[data-hit]", top) ??
+    [...list.querySelectorAll<HTMLElement>(".episode-card")].find((card) => card.getBoundingClientRect().top >= top)
+  );
 };
 
 interface Place {

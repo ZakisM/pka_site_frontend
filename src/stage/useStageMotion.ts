@@ -128,8 +128,10 @@ const morph = async (parts: Parts, width: number, isCurrent: () => boolean) => {
 
     const { left, top } = player.getBoundingClientRect();
 
+    const scale = width / sizeOf(player).width;
+
     root.style.setProperty("--player-at", `${left}px ${top}px`);
-    root.style.setProperty("--player-from", String(width / sizeOf(player).width));
+    root.style.setProperty("--player-from", String(scale));
   });
 
   // Turned down, or another has begun: it has its size either way.

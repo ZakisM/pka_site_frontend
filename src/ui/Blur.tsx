@@ -26,7 +26,9 @@ const stepsTo = (dots: number) => {
 };
 
 const paint = (canvas: HTMLCanvasElement, image: HTMLImageElement, { dots, darken }: Look) => {
-  const context = canvas.getContext("2d");
+  // Solid, so that nothing behind it is drawn: as large as the screen, it would
+  // be blended with the page on every frame of anything that moves.
+  const context = canvas.getContext("2d", { alpha: false });
 
   if (!context) {
     return;
@@ -67,7 +69,7 @@ const paint = (canvas: HTMLCanvasElement, image: HTMLImageElement, { dots, darke
   context.fillRect(0, 0, width, height);
 };
 
-const Layer = ({ src, dots, darken }: Look & { src: string }) => {
+const Layer = ({ src, dots, darken, onShown }: Look & { src: string; onShown: () => void }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -84,7 +86,15 @@ const Layer = ({ src, dots, darken }: Look & { src: string }) => {
     image.src = src;
   }, [src, dots, darken]);
 
-  return <canvas ref={canvasRef} width={192} height={108} data-loaded={loaded ? true : undefined} />;
+  return (
+    <canvas
+      ref={canvasRef}
+      width={192}
+      height={108}
+      data-loaded={loaded ? true : undefined}
+      onTransitionEnd={onShown}
+    />
+  );
 };
 
 interface BlurProps extends Look {
@@ -100,10 +110,23 @@ export const Blur = ({ src, dots, darken, className }: BlurProps) => {
     setLayers([...layers.filter((layer) => layer !== src).slice(-1), src]);
   }
 
+  // The last one is behind it, unseen, and would still be drawn.
+  const dropLast = () => setLayers((shown) => (shown.at(-1) === src ? [src] : shown));
+
   return (
     <div aria-hidden className={`blur-layers ${className}`}>
       {layers.map((layer) => (
-        <Layer key={layer} src={layer} dots={dots} darken={darken} />
+        <Layer
+          key={layer}
+          src={layer}
+          dots={dots}
+          darken={darken}
+          onShown={() => {
+            if (layer === src) {
+              dropLast();
+            }
+          }}
+        />
       ))}
     </div>
   );
