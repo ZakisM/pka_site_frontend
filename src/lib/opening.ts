@@ -13,24 +13,31 @@ interface Failure {
 /** The last thing asked for didn't load. What was on screen still is (ui/Notice). */
 export const openFailure = createStore<Failure | null>(null);
 
+// The last thing asked for, and the page it was asked from.
+let latest: { picked: number | string; from: string } | null = null;
+
 /**
  * Opens what was picked once it is here. Until then nothing moves and the
  * video plays on, so a slow connection never leaves an animation waiting on
  * it half way, and a failed one never costs what was being watched.
  */
 const openWhenHere = async <T>(picked: number | string, load: () => Promise<T>, go: (loaded: T) => Promise<void>) => {
-  // Pressed again while it loads.
-  if (opening.get() === picked) {
+  const from = globalThis.location.href;
+
+  // Pressed again while it loads. From another page, the first is given up on.
+  if (latest?.picked === picked && latest.from === from) {
     return;
   }
 
-  const from = globalThis.location.href;
+  const asked = { picked, from };
+
+  latest = asked;
 
   opening.set(picked);
   openFailure.set(null);
 
   // Another was picked since, or the viewer went somewhere else.
-  const superseded = () => opening.get() !== picked || globalThis.location.href !== from;
+  const superseded = () => latest !== asked || globalThis.location.href !== from;
 
   try {
     const loaded = await load();
@@ -43,7 +50,8 @@ const openWhenHere = async <T>(picked: number | string, load: () => Promise<T>, 
       openFailure.set({ error, retry: async () => openWhenHere(picked, load, go) });
     }
   } finally {
-    if (opening.get() === picked) {
+    if (latest === asked) {
+      latest = null;
       opening.set(null);
     }
   }

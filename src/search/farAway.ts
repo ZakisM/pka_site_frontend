@@ -43,6 +43,42 @@ const note = (entries: IntersectionObserverEntry[]) => {
   }
 };
 
+const sizes = new WeakMap<Element, ResizeObserverSize>();
+
+/**
+ * One left out stands in at the height it had for another width, and takes its
+ * own as it comes near. Above what is in view, that pushes the list along.
+ * Other browsers hold it still by themselves; Safari says it does, and doesn't
+ * (`overflow-anchor` on .panel-scroll in styles.css).
+ */
+const holdStill = new ResizeObserver((entries) => {
+  const panel = entries[0]?.target.closest<HTMLElement>(".panel-scroll");
+  const held = !panel || isStacked() || getComputedStyle(panel).overflowAnchor === "auto";
+  const top = panel?.getBoundingClientRect().top ?? 0;
+  let grown = 0;
+
+  for (const { target, borderBoxSize } of entries) {
+    const [size] = borderBoxSize;
+    const before = sizes.get(target);
+
+    if (size) {
+      sizes.set(target, size);
+
+      // Another width moves everything: whoever changed it sees to that.
+      const by = !held && before?.inlineSize === size.inlineSize ? size.blockSize - before.blockSize : 0;
+
+      // Where it ended before this, with all that grew above it.
+      if (by !== 0 && target.getBoundingClientRect().bottom - grown - by <= top) {
+        grown += by;
+      }
+    }
+  }
+
+  if (panel && grown !== 0) {
+    panel.scrollTop += grown;
+  }
+});
+
 // One for each thing that scrolls: the page, or a panel. A margin only counts
 // from there.
 const ofPage: { observer?: IntersectionObserver } = {};
@@ -79,6 +115,7 @@ export const markFarAway = (section: HTMLElement, name: string) => {
   let observer: IntersectionObserver | null = null;
 
   names.set(section, name);
+  holdStill.observe(section);
 
   const observe = () => {
     observer?.unobserve(section);
@@ -92,6 +129,7 @@ export const markFarAway = (section: HTMLElement, name: string) => {
     clearTimeout(timer);
     stop();
     observer?.unobserve(section);
+    holdStill.unobserve(section);
   };
 };
 

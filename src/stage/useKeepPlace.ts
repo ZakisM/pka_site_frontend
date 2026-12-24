@@ -14,7 +14,7 @@ const firstInSight = (stage: HTMLElement) => {
   const video = stage.querySelector(".stage-video")?.getBoundingClientRect();
   const panel = stage.querySelector(".stage-panel")?.getBoundingClientRect();
   // Under the video or beside it, whichever the panel is.
-  const top = panel && video && panel.left < video.right ? Math.max(video.bottom, panel.top) : (panel?.top ?? 0);
+  const top = panel && video && panel.left < video.right ? Math.max(0, video.bottom, panel.top) : (panel?.top ?? 0);
 
   if (!list || !first || first.getBoundingClientRect().top >= top - 1) {
     return;

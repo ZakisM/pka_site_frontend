@@ -1,5 +1,6 @@
 import { expect, searchBox, test } from "./fixtures";
 import type { Page } from "@playwright/test";
+import { searchPage } from "./archive";
 
 declare global {
   var clashes: Set<string> | undefined;
@@ -115,4 +116,83 @@ test("the button a white pill is behind is a layer over it", async ({ page }) =>
 
   await expect(years.locator("[aria-pressed='true']")).toHaveCSS("will-change", "transform");
   await expect(years.locator("[aria-pressed='false']").first()).toHaveCSS("will-change", "auto");
+});
+
+// Left out, an episode stands in at the height it had for the wider panel. On
+// the way back up each took its own, and pushed the list along.
+test("the results hold still on the way back up beside the video", async ({ page }) => {
+  // Long enough to take more lines beside the video.
+  await page.route("**/api/v1/search?*", async (route) => {
+    const at = Number(new URL(route.request().url()).searchParams.get("page") ?? 0);
+    const found = searchPage("taylor", "newest", at);
+
+    for (const hit of found.groups.flatMap(({ hits }) => hits)) {
+      hit.description += ", which goes on for longer than fits on a line of the narrower panel";
+    }
+
+    await route.fulfill({ json: { code: 200, data: found } });
+  });
+  await page.goto("/");
+  await searchBox(page).fill("taylor");
+  await expect(page.locator("[data-hit]").first()).toBeVisible();
+
+  const panel = page.getByRole("region", { name: "Search" });
+  const groups = panel.locator(".result-group");
+
+  // Without the browser's own way of doing so, as Safari is while it glides.
+  await panel.evaluate((element) => {
+    element.style.setProperty("overflow-anchor", "none");
+  });
+  await expect
+    .poll(async () => {
+      await panel.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+
+      return groups.count();
+    })
+    .toBe(30);
+  await page.waitForTimeout(600);
+  await groups.last().locator("[data-hit]").first().click();
+  await expect(page.locator(".stage")).toHaveAttribute("data-panel", "results");
+  await page.waitForTimeout(900);
+
+  const moved = await panel.evaluate(async (element) => {
+    const { top } = element.getBoundingClientRect();
+    const steps: number[] = [];
+
+    for (let step = 0; step < 25; step += 1) {
+      const seen = [...element.querySelectorAll("[data-hit]")].find(
+        (hit) => hit.getBoundingClientRect().top > top + 300,
+      );
+      const before = seen?.getBoundingClientRect().top ?? 0;
+
+      element.scrollTop -= 200;
+      // eslint-disable-next-line no-await-in-loop -- one step after another
+      await new Promise((resolve) => {
+        setTimeout(resolve, 80);
+      });
+      steps.push(Math.round((seen?.getBoundingClientRect().top ?? 0) - before));
+    }
+
+    return steps;
+  });
+
+  expect(moved.filter((by) => Math.abs(by - 200) > 2)).toEqual([]);
+});
+
+test("turned to stand under the video, results far down the page are left out", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.goto("/?q=taylor");
+
+  const groups = page.locator(".result-group");
+
+  await expect(groups).toHaveCount(12);
+  await page.waitForTimeout(600);
+  await page.setViewportSize({ width: 800, height: 1100 });
+  await page.evaluate(() => globalThis.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(groups).not.toHaveCount(12);
+  await page.evaluate(() => globalThis.scrollTo(0, 0));
+  await expect(groups.last()).toHaveAttribute("data-far");
+  await expect(groups.first()).not.toHaveAttribute("data-far");
+  await page.evaluate(() => globalThis.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(groups.first()).toHaveAttribute("data-far");
 });

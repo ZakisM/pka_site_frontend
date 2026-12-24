@@ -72,16 +72,8 @@ export const Player = ({ videoId, lengthSeconds, start }: PlayerProps) => {
     return host ? player.attach(host) : undefined;
   }, []);
 
-  // Its script couldn't load without a connection: now there is one.
-  useEffect(
-    () =>
-      reconnections.subscribe(() => {
-        if (playerFailed.get()) {
-          player.retry();
-        }
-      }),
-    [],
-  );
+  // It couldn't load without a connection: now there is one.
+  useEffect(() => reconnections.subscribe(player.retry), []);
 
   return (
     <div className="relative isolate size-full">

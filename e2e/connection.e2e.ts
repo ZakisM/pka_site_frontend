@@ -175,3 +175,20 @@ test("a random pick that failed isn't in the way of what comes next", async ({ p
   await page.waitForTimeout(500);
   await expect(page).toHaveURL("/watch/5?q=taylor");
 });
+
+// The second press was taken for the first again, which had been given up on.
+test("asked for again from another page, a random moment opens", async ({ page }) => {
+  await page.route("**/api/v1/events/random", async (route) => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 1500);
+    });
+    await route.fallback();
+  });
+  await page.goto("/watch/5");
+  await page.getByRole("link", { name: "Random moment" }).click();
+  await page.getByRole("button", { name: "All episodes" }).first().click();
+  await expect(page).toHaveURL(/browse=true/u);
+  await page.getByRole("link", { name: "Random moment" }).click();
+  // TARGET's, whichever is asked for.
+  await expect(page).toHaveURL(/\/watch\/12\b/u);
+});

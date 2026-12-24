@@ -22,10 +22,14 @@ const keyOf = (query: string, sort: SearchSort) => `${sort}|${query}`;
 // As good as at the top.
 const TOP_PX = 8;
 
-const viewTop = (panel: HTMLElement) =>
-  isStacked()
-    ? (document.querySelector(".stage-video")?.getBoundingClientRect().bottom ?? 0)
-    : panel.getBoundingClientRect().top;
+const viewTop = (panel: HTMLElement) => {
+  if (!isStacked()) {
+    return panel.getBoundingClientRect().top;
+  }
+
+  // On a very short screen the video scrolls away: the view starts at its top.
+  return Math.max(0, document.querySelector(".stage-video")?.getBoundingClientRect().bottom ?? 0);
+};
 
 export const forgetPlace = (query: string) => {
   places.delete(keyOf(query, "newest"));
@@ -55,7 +59,11 @@ export const goToPlace = (panel: HTMLElement, query: string, sort: SearchSort) =
   scroller.scrollTop = 0;
 
   if (item) {
-    scroller.scrollTop = item.getBoundingClientRect().top - viewTop(panel) - place.offset;
+    const away = () => item.getBoundingClientRect().top - viewTop(panel) - place.offset;
+
+    scroller.scrollTop = away();
+    // And from there, where a video that scrolls away has done so.
+    scroller.scrollTop += away();
   } else {
     places.delete(keyOf(query, sort));
   }

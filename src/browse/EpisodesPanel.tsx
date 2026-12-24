@@ -38,9 +38,24 @@ const keeps = (filter: Filter, episode: EpisodeSummary, positions: ReadonlyMap<s
   return filter === "unwatched" ? progress === undefined : progress?.finished === false;
 };
 
-const byYear = (episodes: EpisodeSummary[]) => [
-  ...Map.groupBy(episodes, (episode) => yearOf(episode.uploadDate)).entries(),
-];
+// By hand: Map.groupBy isn't in the Safari of a phone from 2017, or Firefox's
+// long-lived releases, and there the whole page went with it.
+const byYear = (episodes: EpisodeSummary[]) => {
+  const years = new Map<number, EpisodeSummary[]>();
+
+  for (const episode of episodes) {
+    const year = yearOf(episode.uploadDate);
+    const others = years.get(year);
+
+    if (others) {
+      others.push(episode);
+    } else {
+      years.set(year, [episode]);
+    }
+  }
+
+  return [...years];
+};
 
 type Listed = readonly (readonly [number, EpisodeSummary[]])[];
 

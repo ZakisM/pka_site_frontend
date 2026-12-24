@@ -34,6 +34,8 @@ const POLL_MS = 250;
 const FADE_CHECK_MS = 20;
 // Many times what it takes: a page in the background may never finish.
 const FADE_LIMIT_MS = 1500;
+// YouTube's script came, but not its player: blocked, or the connection went.
+const GIVE_UP_MS = 20_000;
 const SWITCH_RETRY_MS = 3000;
 const SWITCH_RETRIES = 2;
 // A video that hasn't started by then is waiting to be pressed, and what the
@@ -42,9 +44,15 @@ const UNSTARTED_MS = 1500;
 // More than it plays between two polls.
 const SCRUBBED_SECONDS = 4;
 
-const timers: { poll?: ReturnType<typeof setInterval>; reset?: ReturnType<typeof setTimeout> } = {};
+const timers: {
+  poll?: ReturnType<typeof setInterval>;
+  reset?: ReturnType<typeof setTimeout>;
+  giveUp?: ReturnType<typeof setTimeout>;
+} = {};
 
 let host: HTMLElement | null = null;
+// What `host` is in, from which the iframe takes its place.
+let box: HTMLElement | null = null;
 let creatingIn: HTMLElement | null = null;
 let yt: YouTubePlayer | null = null;
 let ready = false;
@@ -286,12 +294,29 @@ const poll = () => {
 const onReady = () => {
   ready = true;
   playerReady.set(true);
+  clearTimeout(timers.giveUp);
   clearInterval(timers.poll);
   timers.poll = setInterval(poll, POLL_MS);
 
   if (unsent) {
     send();
   }
+};
+
+const destroy = () => {
+  clearInterval(timers.poll);
+  clearTimeout(timers.giveUp);
+  yt?.destroy();
+  yt = null;
+  ready = false;
+  creatingIn = null;
+  playerReady.set(false);
+  playerFailed.set(false);
+};
+
+const giveUp = () => {
+  destroy();
+  playerFailed.set(true);
 };
 
 const create = async () => {
@@ -320,6 +345,12 @@ const create = async () => {
   }
 
   creatingIn = null;
+
+  // Given up on before, and not put back.
+  if (!element.isConnected) {
+    box?.replaceChildren(element);
+  }
+
   sent = {
     videoId,
     seconds: pending?.seconds ?? positionOf(videoId),
@@ -338,16 +369,7 @@ const create = async () => {
     onReady,
     onStateChange: poll,
   });
-};
-
-const destroy = () => {
-  clearInterval(timers.poll);
-  yt?.destroy();
-  yt = null;
-  ready = false;
-  creatingIn = null;
-  playerReady.set(false);
-  playerFailed.set(false);
+  timers.giveUp = setTimeout(giveUp, GIVE_UP_MS);
 };
 
 const reset = () => {
@@ -416,6 +438,7 @@ export const player = {
     if (element !== host) {
       destroy();
       host = element;
+      box = element.parentElement;
     }
 
     void create();
@@ -425,8 +448,12 @@ export const player = {
     };
   },
 
-  // After YouTube's script failed to load: fetch it again and embed.
+  // After YouTube's script or its player failed to load, or while it still hasn't.
   retry: () => {
+    if (yt && !ready) {
+      destroy();
+    }
+
     void create();
   },
 };

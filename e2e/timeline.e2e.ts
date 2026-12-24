@@ -65,15 +65,17 @@ interface Seen {
   pageWidth: number;
 }
 
-// Held at the start of a change, where nothing should have moved yet.
-const seenAtStart = async (page: Page, list: string): Promise<Seen> => {
-  await page.waitForFunction(
-    () => (document.querySelector(".panel-glass")?.getAnimations().length ?? 0) > 0,
-    undefined,
-    { polling: "raf" },
-  );
+// Held at the start of the change `act` makes, where nothing should have moved
+// yet. Watching from before it: a busy machine can miss one that short.
+const seenAtStart = async (page: Page, list: string, act: () => Promise<void>): Promise<Seen> => {
+  const watching = page.evaluate(async (selector) => {
+    while ((document.querySelector(".panel-glass")?.getAnimations().length ?? 0) === 0) {
+      // eslint-disable-next-line no-await-in-loop -- one frame after another
+      await new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      });
+    }
 
-  return page.evaluate((selector) => {
     const all = document.getAnimations();
 
     for (const animation of all) {
@@ -116,6 +118,10 @@ const seenAtStart = async (page: Page, list: string): Promise<Seen> => {
 
     return seen;
   }, list);
+
+  await act();
+
+  return watching;
 };
 
 const place = async (page: Page, selector: string) => {
@@ -139,9 +145,9 @@ for (const [name, list] of [
     const [moments = 0] = await place(page, ".stage-panel");
     const toggle = page.getByRole("button", { name: "All episodes" }).first();
 
-    await (name === "search" ? page.locator("[data-search-input]").fill("taylor") : toggle.click());
-
-    const opening = await seenAtStart(page, list);
+    const opening = await seenAtStart(page, list, async () =>
+      name === "search" ? page.locator("[data-search-input]").fill("taylor") : toggle.click(),
+    );
 
     expect(opening.row).toEqual(row);
     expect(opening.edge).toBe(moments);
@@ -152,9 +158,9 @@ for (const [name, list] of [
     const open = await place(page, list);
     const title = await place(page, ".stage-bar");
 
-    await (name === "search" ? page.keyboard.press("Escape") : toggle.click());
-
-    const closing = await seenAtStart(page, list);
+    const closing = await seenAtStart(page, list, async () =>
+      name === "search" ? page.keyboard.press("Escape") : toggle.click(),
+    );
 
     expect(closing.list).toEqual(open);
     expect(closing.listShown).toBe("visible 1");

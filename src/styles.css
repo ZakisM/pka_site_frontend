@@ -768,6 +768,11 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
+
+    /* Safari alone: search/farAway does it instead, and never both. */
+    @supports (font: -apple-system-body) {
+      overflow-anchor: none;
+    }
   }
 
   /* ui/Scrollbar, over the panel's edge, clear of where rows fade out. */

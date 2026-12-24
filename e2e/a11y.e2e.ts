@@ -53,3 +53,32 @@ test("the result count and the moment the arrow keys pick are announced", async 
   await box.fill("zzzqqq");
   await expect(announced.filter({ hasText: "Nothing matches “zzzqqq”." })).toHaveCount(1);
 });
+
+// The highlight went with the old rows, but not where it was: Enter played
+// whatever had come to be there.
+test("Enter plays nothing once the results the arrow keys were on have gone", async ({ page }) => {
+  await page.goto("/");
+
+  const box = searchBox(page);
+
+  await box.fill("taylor");
+  await expect(page.locator("[data-hit]").first()).toBeVisible();
+
+  const held = Promise.withResolvers<boolean>();
+
+  await page.route(/\/search\?.*sponsors/u, async (route) => {
+    await held.promise;
+    await route.fallback();
+  });
+  await box.fill("taylor sponsors");
+  await expect(page).toHaveURL(/sponsors/u);
+  await box.press("ArrowDown");
+  await box.press("ArrowDown");
+  await expect(page.locator("[data-selected]")).toHaveCount(1);
+  held.resolve(true);
+  await expect(page.locator("p", { hasText: "moments in 30 episodes" })).toHaveCSS("opacity", "1");
+  await expect(page.locator("[data-selected]")).toHaveCount(0);
+  await box.press("Enter");
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL(/^[^?]*\/\?q=/u);
+});

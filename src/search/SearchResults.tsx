@@ -139,7 +139,13 @@ export const SearchResults = ({ query, scrollRoot, playingEpisode, playing }: Se
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pickedRef = useRef<HTMLOutputElement | null>(null);
 
-  useHitKeys({ containerRef, pickedRef, resetKey: `${query}|${sort}`, query, current: !isPlaceholderData });
+  useHitKeys({
+    containerRef,
+    pickedRef,
+    resetKey: `${query}|${sort}|${isPlaceholderData}`,
+    query,
+    current: !isPlaceholderData,
+  });
 
   const open = useCallback(() => {
     // Phones put the keyboard away, to see what plays; elsewhere the box keeps

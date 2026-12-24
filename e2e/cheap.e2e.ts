@@ -42,8 +42,12 @@ test("results opened again are left out from the first frame, at their own heigh
   });
   await searchBox(page).click();
   await expect(groups).toHaveCount(30);
-  // Those in sight, and a screen on.
-  expect(await page.evaluate(() => globalThis.noted?.[0])).toBeLessThan(15);
+
+  // Those in sight, and a screen on, and no more.
+  const [drawn = 0] = (await page.evaluate(() => globalThis.noted)) ?? [];
+
+  expect(drawn).toBeGreaterThan(1);
+  expect(drawn).toBeLessThan(15);
   expect(await heights()).toEqual(before);
   await expect(groups.first()).not.toHaveAttribute("data-far");
 });

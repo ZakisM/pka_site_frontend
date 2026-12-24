@@ -190,3 +190,23 @@ test("a click opens the search again, and Enter does nothing", async ({ page }) 
   await searchBox(page).fill("taylor");
   await expect(page).toHaveURL(/q=taylor/u);
 });
+
+// The video scrolls away there, and its place far above the screen was taken
+// for where the results begin.
+test("a very short screen goes back to where the results were left too", async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 320 });
+
+  const top = async () => page.evaluate(() => Math.round(globalThis.scrollY));
+
+  await page.evaluate(() => globalThis.scrollTo(0, 2400));
+  await expect.poll(top).toBeGreaterThan(2000);
+  await page.waitForTimeout(300);
+
+  const left = await top();
+
+  await close(page);
+  await page.getByRole("textbox").first().click();
+  await expect(page).toHaveURL(/q=kyle/u);
+  await page.waitForTimeout(300);
+  expect(Math.abs((await top()) - left)).toBeLessThan(20);
+});

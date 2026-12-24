@@ -13,6 +13,8 @@ declare global {
         loadVideoById: (id: string, seconds: number) => void;
       }
     | undefined;
+  // YouTube's script came, but its player never says it is ready.
+  var playerHeld: boolean | undefined;
   // What a test noted down as it happened.
   var noted: number[] | undefined;
 }
@@ -54,9 +56,15 @@ const installFakeYouTube = () => {
       frame.className = host.className;
       frame.dataset.fakePlayer = "true";
       host.replaceWith(frame);
-      // For tests to move playback the way YouTube's own controls would.
-      Object.assign(globalThis, { fakePlayer: this });
-      setTimeout(() => this.events.onReady?.({ target: this, data: this.state }), 0);
+
+      if (globalThis.playerHeld !== true) {
+        setTimeout(() => {
+          this.events.onReady?.({ target: this, data: this.state });
+          // For tests to move playback the way YouTube's own controls would,
+          // which are not there to be pressed any sooner.
+          Object.assign(globalThis, { fakePlayer: this });
+        }, 0);
+      }
     }
 
     // As if the viewer dragged YouTube's scrubber and playback carried on.
