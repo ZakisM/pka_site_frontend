@@ -93,6 +93,9 @@ test("picked offline, the video plays on, and the episode opens once back", asyn
 test("a link that doesn't load leaves the video playing, and Try again opens it", async ({ page }) => {
   await page.goto("/watch/5");
   await expect.poll(async () => playback(page)).toEqual({ state: 5, time: 0 });
+  // Nobody presses play and scrubs sooner, and until then the player isn't
+  // believed about where it is (UNSTARTED_MS in player/controller).
+  await page.waitForTimeout(1600);
   await page.evaluate(() => {
     globalThis.fakePlayer?.scrubTo(700);
 
