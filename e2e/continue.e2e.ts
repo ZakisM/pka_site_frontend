@@ -88,7 +88,6 @@ test("home's address is bare, whatever the logo is pressed on", async ({ page })
   await expect(list).toBeVisible();
 
   for (const from of ["/watch/12", "/watch/12?browse=true", "/watch/12?q=kyle", "/?q=kyle", "/about"]) {
-    // eslint-disable-next-line no-await-in-loop -- one page after another
     await test.step(from, async () => {
       await page.goto(from);
       await logo.click();

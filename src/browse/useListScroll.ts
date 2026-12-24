@@ -6,8 +6,8 @@ import { listLeftAt } from "@/lib/panels";
 const KEY = "episodes-scroll";
 const session = () => sessionStorage;
 
-// Where the list was left. After a reload, where it was before it; a page
-// opened any other way starts at the top.
+// Where the list was left. Survives a reload; a page opened any other way
+// starts at the top.
 const loadLeft = () => {
   const [entry] = performance.getEntriesByType("navigation");
   const again = entry instanceof PerformanceNavigationTiming && entry.type !== "navigate";
@@ -21,12 +21,12 @@ listLeftAt.set(loadLeft());
 globalThis.addEventListener("pagehide", () => writeJson(session, KEY, listLeftAt.get()));
 
 /**
- * Returns the list to where it was left. The router does as much, but as the
- * page appears, when most of the list has yet to be rendered. Stacked, the
- * page is what scrolls, and is the router's alone.
+ * Returns the list to where it was left. The router's own restoration runs as
+ * the page appears, before most of the list has rendered. When stacked the page
+ * scrolls, and the router handles that alone.
  */
 export const useListScroll = (panelRef: React.RefObject<HTMLDivElement | null>, loaded: boolean) => {
-  // Scrolled by hand before the rest was there: not to be moved from it.
+  // The viewer scrolled before the list had loaded: leave it where they put it.
   const movedRef = useRef(false);
 
   useLayoutEffect(() => {
@@ -41,8 +41,8 @@ export const useListScroll = (panelRef: React.RefObject<HTMLDivElement | null>, 
     }
 
     const record = () => {
-      // Short of where it was left, with more to come: only as far as the
-      // router could take it.
+      // The rest of the list hasn't loaded, so the router could only scroll
+      // part of the way.
       if (loaded || movedRef.current || panel.scrollTop > listLeftAt.get()) {
         listLeftAt.set(panel.scrollTop);
       }

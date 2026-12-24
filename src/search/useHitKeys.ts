@@ -47,7 +47,7 @@ export const useHitKeys = ({ containerRef, pickedRef, resetKey, query, current }
         !event.defaultPrevented &&
         event.target instanceof HTMLElement &&
         event.target.dataset.searchInput !== undefined;
-      // None behind the episode's own tab: nothing unseen is played.
+      // Only results on screen, not those behind the episode's own tab.
       const hits = [...document.querySelectorAll<HTMLElement>("[data-shown='true'] [data-hit]")];
 
       if (!fromSearch || hits.length === 0) {
@@ -60,8 +60,8 @@ export const useHitKeys = ({ containerRef, pickedRef, resetKey, query, current }
         const typed = event.target instanceof HTMLInputElement ? event.target.value.trim() : "";
         const rows = rowsForRef.current;
 
-        // One the arrow keys are on, only: Enter by itself means the search,
-        // which is showing, and puts a phone's keyboard away to see it.
+        // Enter only plays a result picked with the arrow keys. By itself it
+        // just puts away a phone's keyboard, to show the results.
         const picked = hits[selectedRef.current];
 
         if (!picked) {

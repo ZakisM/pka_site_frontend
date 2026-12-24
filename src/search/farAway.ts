@@ -1,16 +1,18 @@
 import { isStacked, onLayoutFlip } from "@/lib/layout";
 
-// Once the browser has measured it (.result-group in styles.css).
+// How long until the browser has remembered a group's size (.result-group in
+// styles.css).
 const MEASURED_MS = 400;
 
-// How tall each episode's results came out, for this session. Thousands opened
-// again would all be laid out first, only to find out which are out of sight.
+// How tall each episode's results were, kept for the session. Without it,
+// reopening a long search lays out thousands of rows only to find which are off
+// screen.
 const heights = new Map<string, number>();
 const names = new WeakMap<Element, string>();
 
 const keyOf = (name: string, shape: string) => `${globalThis.innerWidth}|${shape}|${name}`;
 
-/** What an episode's results took up when last seen, with the stage in this shape. */
+/** The height of an episode's results when last seen, with the stage in this shape. */
 export const lastHeight = (name: string, shape: string) => heights.get(keyOf(name, shape));
 
 const remember = (entries: IntersectionObserverEntry[]) => {
@@ -22,11 +24,11 @@ const remember = (entries: IntersectionObserverEntry[]) => {
 
   const shape = first.target.closest<HTMLElement>(".stage")?.dataset.panel ?? "";
   const { paddingTop, paddingBottom } = getComputedStyle(first.target);
-  const padding = Number(paddingTop.replace("px", "")) + Number(paddingBottom.replace("px", ""));
+  const padding = Number.parseFloat(paddingTop) + Number.parseFloat(paddingBottom);
 
   for (const { target, boundingClientRect } of entries) {
     const name = names.get(target);
-    // One left out already stands in at a height, rather than having one.
+    // While it is skipped its height is only a stand-in: don't record it.
     const isFar = target instanceof HTMLElement && target.dataset.far !== undefined;
 
     if (name !== undefined && boundingClientRect.height > 0 && !isFar) {
@@ -46,10 +48,11 @@ const note = (entries: IntersectionObserverEntry[]) => {
 const sizes = new WeakMap<Element, ResizeObserverSize>();
 
 /**
- * One left out stands in at the height it had for another width, and takes its
- * own as it comes near. Above what is in view, that pushes the list along.
- * Other browsers hold it still by themselves; Safari says it does, and doesn't
- * (`overflow-anchor` on .panel-scroll in styles.css).
+ * Keeps the list still while scrolling up. A skipped group stands in at a
+ * remembered height, which may be from another panel width, and takes its real
+ * height as it comes near; above the view, that would push the list. Other
+ * browsers correct for it themselves. Safari claims to and doesn't, so it alone
+ * turns `overflow-anchor` off (.panel-scroll in styles.css) and gets this.
  */
 const holdStill = new ResizeObserver((entries) => {
   const panel = entries[0]?.target.closest<HTMLElement>(".panel-scroll");
@@ -64,10 +67,12 @@ const holdStill = new ResizeObserver((entries) => {
     if (size) {
       sizes.set(target, size);
 
-      // Another width moves everything: whoever changed it sees to that.
+      // A new width resizes every group: whatever changed the width keeps the
+      // place.
       const by = !held && before?.inlineSize === size.inlineSize ? size.blockSize - before.blockSize : 0;
 
-      // Where it ended before this, with all that grew above it.
+      // Only if it was wholly above the view, before this change and any above
+      // it.
       if (by !== 0 && target.getBoundingClientRect().bottom - grown - by <= top) {
         grown += by;
       }
@@ -79,12 +84,12 @@ const holdStill = new ResizeObserver((entries) => {
   }
 });
 
-// One for each thing that scrolls: the page, or a panel. A margin only counts
-// from there.
+// One observer for each scroll container (the page, or a panel), because a root
+// margin only works relative to that container.
 const ofPage: { observer?: IntersectionObserver } = {};
 const ofPanels = new WeakMap<Element, IntersectionObserver>();
 
-// A screen either way.
+// Counts as near within one screen above or below.
 const watch = (root: Element | null) => new IntersectionObserver(note, { root, rootMargin: "100% 0px" });
 
 const observerFor = (section: HTMLElement) => {
@@ -104,12 +109,13 @@ const observerFor = (section: HTMLElement) => {
 };
 
 /**
- * Marks an episode's results while they are well out of sight, to be left out
- * of the browser's work. Never the ones in sight: Safari draws those as nothing
- * for as long as the panel is changing width, and loses the list's place.
+ * Marks an episode's results while they are far off screen, so the browser can
+ * skip them. Never those in sight: with `content-visibility` on visible groups,
+ * Safari draws them blank while the panel changes width, and loses the scroll
+ * position.
  *
- * One seen before (`lastHeight`) is rendered as out of sight (`data-far`) to
- * begin with, until `showNear` or the observer says otherwise.
+ * A group with a remembered height (`lastHeight`) starts out marked
+ * (`data-far`), until `showNear` or the observer unmarks it.
  */
 export const markFarAway = (section: HTMLElement, name: string) => {
   let observer: IntersectionObserver | null = null;
@@ -133,7 +139,10 @@ export const markFarAway = (section: HTMLElement, name: string) => {
   };
 };
 
-/** The results in sight, and a screen either way, are there from the first frame. */
+/**
+ * Unmarks the results within a screen of the view at once, so they are there in
+ * the first frame.
+ */
 export const showNear = (panel: HTMLElement) => {
   const screen = globalThis.innerHeight;
   const near = [...panel.querySelectorAll<HTMLElement>(".result-group[data-far]")].filter((group) => {

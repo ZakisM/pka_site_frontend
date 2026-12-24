@@ -1,15 +1,21 @@
-/** Where a year's cards are. Every row is as tall, and known before any is there (.episode-wall). */
+/**
+ * Where a year's cards go. Every row has the same height, so this is known
+ * before any card exists (.episode-wall).
+ */
 export const measureWall = (wall: HTMLElement, count: number) => {
   const style = getComputedStyle(wall);
   const columns = Math.max(1, Number(style.getPropertyValue("--cols")));
   const rows = Math.ceil(count / columns);
   const { top, height } = wall.getBoundingClientRect();
-  const gap = Number(style.columnGap.replace("px", "")) || 0;
+  const gap = Number.parseFloat(style.columnGap) || 0;
 
   return { top, columns, rows, step: (height + gap) / Math.max(1, rows) };
 };
 
-/** Where a card is in its wall, still to be found once the card itself has gone. */
+/**
+ * Returns a function that finds where a card belongs, even after the card
+ * itself has been removed.
+ */
 export const placeInWall = (card: Element) => {
   const wall = card.closest<HTMLElement>("[data-wall]");
 

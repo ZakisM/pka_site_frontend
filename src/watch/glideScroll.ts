@@ -1,23 +1,23 @@
 import { reducedMotion } from "@/lib/motion";
 
-// Quick for the next row, and longer the further it is, up to a limit.
+// Quick for the next row, and longer the further it goes, up to a limit.
 const SHORTEST_MS = 620;
 const LONGEST_MS = 900;
 const MS_PER_PX = 0.2;
 
 export const glideDuration = (distance: number) => Math.min(LONGEST_MS, SHORTEST_MS + Math.abs(distance) * MS_PER_PX);
 
-// Close to the `cubic-bezier` of .pill[data-far] in styles.css: far off, the
-// highlight and the list travel together.
+// Close to the `cubic-bezier` of the highlight in styles.css, so that on a long
+// move the highlight and the list travel together.
 const ease = (progress: number) => (progress < 0.5 ? 4 * progress ** 3 : 1 - (2 - 2 * progress) ** 3 / 2);
 
-// Whatever the reader does to the list wins.
+// Any input from the reader stops the animation.
 const TAKEN_OVER = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
 /**
- * Scrolls a list over a set time; returns how to stop, if it has to. The browser's own smooth
- * scroll takes as long as it likes, and a tenth of a second for one row looks
- * like no movement at all.
+ * Scrolls a list over a set time, and returns a function that stops it. The
+ * browser's own smooth scroll can't be timed, and moves a single row too fast
+ * to be seen.
  */
 export const glideScroll = (list: HTMLElement, to: number) => {
   const from = list.scrollTop;
@@ -41,7 +41,8 @@ export const glideScroll = (list: HTMLElement, to: number) => {
     }
   };
   const step = (now: number) => {
-    // By its scrollbar, which is beside it (ui/Scrollbar).
+    // The scrollbar is outside the list, so dragging it doesn't fire these
+    // events on it (ui/Scrollbar).
     if (list.dataset.grabbed !== undefined) {
       stop();
 

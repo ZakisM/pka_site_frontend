@@ -12,7 +12,7 @@ interface Shown {
 }
 
 const EpisodeStage = ({ episodeId, home, timestamp }: Shown) => {
-  // Loaded by the route before it was shown.
+  // Already loaded by the route.
   const { data } = useSuspenseQuery(episodeQuery(episodeId));
 
   return <Stage episode={data} home={home} urlTimestamp={timestamp} />;
@@ -60,7 +60,7 @@ export const StageScreen = () => {
     }
   }, [isFailed, error, kept, router]);
 
-  // The page's own error, in place of a stage with nothing to show.
+  // With no stage to keep, the page shows the route's own error.
   return shown ? (
     <EpisodeStage episodeId={shown.episodeId} home={shown.home} timestamp={shown.timestamp} />
   ) : (

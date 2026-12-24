@@ -10,20 +10,20 @@ interface EpisodeCardProps {
   episode: EpisodeSummary;
   playing: boolean;
   onOpen: (episodeNumber: number, card: HTMLElement) => void;
-  // Says how much is left, rather than how long it is.
+  // Show how much is left instead of the length.
   resume?: boolean;
 }
 
 /**
- * Opening it resumes where it was left, its picture flying to the player. A
- * plain link: the router's own each watch the address, and hundreds of them
- * rendering on every navigation stalled the panel mid-animation.
+ * Opening a card resumes the episode where it was left. It is a plain link
+ * because each router `Link` subscribes to the address, and hundreds of them
+ * rendering on every navigation stalled the panel's animation.
  */
 const Card = ({ episode, playing, onOpen, resume = false }: EpisodeCardProps) => {
   const progress = useEpisodeProgress(episode);
   const loading = useSyncExternalStore(opening.subscribe, () => opening.get() === episode.episodeNumber);
   const watched = progress?.finished === true;
-  // In place of how long it is.
+  // Shown instead of the length.
   const finished = watched ? "Watched" : undefined;
   const left = resume && progress ? `${formatDuration(episode.lengthSeconds - progress.position)} left` : undefined;
   const status = playing ? "Playing" : (left ?? finished);
@@ -67,7 +67,8 @@ const Card = ({ episode, playing, onOpen, resume = false }: EpisodeCardProps) =>
   );
 };
 
-// Hundreds are listed, and most changes to the list touch a few of them.
+// Memoised because hundreds are listed, and most changes to the list touch only
+// a few.
 export const EpisodeCard = memo(Card);
 
 export const EpisodeCardSkeleton = () => (

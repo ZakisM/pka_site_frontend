@@ -30,7 +30,7 @@ export const SearchPanel = ({ query, shown, playingEpisode, playing }: SearchPan
   useLayoutEffect(() => {
     const panel = panelRef.current;
 
-    // Away behind the episode's own tab, it has no place to keep.
+    // Hidden behind the episode's own tab: there is no place to keep.
     if (!panel || !shown) {
       return;
     }

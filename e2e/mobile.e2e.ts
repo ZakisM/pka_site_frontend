@@ -254,9 +254,7 @@ test("far down a long list, turning it on its side and back stays there", async 
     { width: 844, height: 390 },
     { width: 390, height: 844 },
   ]) {
-    // eslint-disable-next-line no-await-in-loop -- one after another
     await page.setViewportSize(viewport);
-    // eslint-disable-next-line no-await-in-loop -- one after another
     await expect
       .poll(async () => {
         const now = await inSight();
@@ -264,7 +262,6 @@ test("far down a long list, turning it on its side and back stays there", async 
         return now.some((each) => Math.abs(each - before) <= 4);
       })
       .toBe(true);
-    // eslint-disable-next-line no-await-in-loop -- one after another
     await page.waitForTimeout(300);
   }
 });

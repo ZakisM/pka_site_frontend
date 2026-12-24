@@ -5,11 +5,11 @@ import { player } from "./controller";
 import { reconnections } from "@/lib/connection";
 import { useStore } from "@/lib/store";
 
-// A video this slow has YouTube's own spinner to show for it.
+// By now, YouTube's own loading spinner is better than nothing.
 const REVEAL_ANYWAY_MS = 4000;
 
-// The video may be growing as it changes (stage/useStageMotion). It does
-// that first, and then fades in: both at once drops frames.
+// The video may be changing size at the same moment (stage/useStageMotion).
+// Wait for that before fading in: doing both at once drops frames.
 const SETTLE_MS = 500;
 
 interface PlayerProps {
@@ -18,7 +18,10 @@ interface PlayerProps {
   start: StartRequest | undefined;
 }
 
-/** Whether the player has `videoId` to show, rather than the last one or nothing. */
+/**
+ * Whether the player has something to show for `videoId`, rather than the last
+ * video or nothing.
+ */
 const useRevealed = (videoId: string) => {
   const ready = useStore(playerReady);
   const onScreen = useStore(videoOnScreen) === videoId;
@@ -45,23 +48,21 @@ const useRevealed = (videoId: string) => {
 };
 
 /**
- * The YouTube iframe. Nothing may be drawn over it — YouTube's own controls
- * are the only chrome inside this box, per the embed terms — so this renders a
- * bare host element and hands it to the player controller.
+ * The YouTube iframe. The embed terms allow nothing to be drawn over it, so
+ * this renders a bare host element and hands it to the player controller.
  *
- * Until it has something to show it is transparent, with the episode's colours and a
- * pulse of light to be seen through it. Those sit *behind* the host element, so nothing of ours is
- * ever painted over the player.
+ * Until it has something to show the player is transparent. The episode's
+ * colours and a pulse of light show through from *behind* the host.
  */
 export const Player = ({ videoId, lengthSeconds, start }: PlayerProps) => {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const failed = useStore(playerFailed);
   const revealed = useRevealed(videoId) || failed;
 
-  // Before attaching, so the iframe is created already on the right episode
-  // at the right time. Sending the same request again is harmless: the
-  // controller acts on each one once.
-  // Nor is the page painted before it: where it starts decides the moment shown.
+  // Before attaching, so the iframe is created on the right episode at the
+  // right time. In a layout effect, because the start time also decides which
+  // moment is highlighted in the first paint. Sending the same request again is
+  // harmless: the controller acts on each one once.
   useLayoutEffect(() => {
     player.request(videoId, start, lengthSeconds);
   }, [videoId, lengthSeconds, start]);
@@ -72,19 +73,21 @@ export const Player = ({ videoId, lengthSeconds, start }: PlayerProps) => {
     return host ? player.attach(host) : undefined;
   }, []);
 
-  // It couldn't load without a connection: now there is one.
+  // The player may have failed to load because the connection was gone.
   useEffect(() => reconnections.subscribe(player.retry), []);
 
   return (
     <div className="relative isolate size-full">
-      {/* YouTube puts its iframe in place of the host, so what fades is around it. */}
+      {/* YouTube replaces the host element with its iframe, so the fade is on
+          the element around it. */}
       <div data-revealed={revealed ? true : undefined} className="player-host">
         <div ref={hostRef} className="size-full" />
       </div>
       <div data-idle={revealed ? true : undefined} className="player-loader">
         <output aria-label="Loading the video" className="player-glow" />
       </div>
-      {/* There is no iframe to draw over: its script never arrived. */}
+      {/* Allowed here: the player failed to load, so there is no iframe to
+          cover. */}
       {failed && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 px-6 text-center">
           <p className="text-[15px]/[1.5] text-secondary">

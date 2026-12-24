@@ -21,12 +21,9 @@ test("the year picked out is the one in sight, whatever the window's width", asy
   await list(page).evaluate((element) => element.scrollTo(0, 14_000));
 
   for (const width of [1200, 1000, 1440, 1100]) {
-    // eslint-disable-next-line no-await-in-loop -- one after another
     await page.setViewportSize({ width, height: 900 });
-    // eslint-disable-next-line no-await-in-loop -- one after another
     await page.waitForTimeout(400);
 
-    // eslint-disable-next-line no-await-in-loop -- one after another
     const [picked, inSight] = await list(page).evaluate((element) => {
       const bar = element.querySelector("[aria-label='Jump to a year']");
       const bottom = bar?.getBoundingClientRect().bottom ?? 0;

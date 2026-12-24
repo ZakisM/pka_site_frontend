@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-/** Whether this has ever been so: what is then kept is there at once the next time. */
+/** Whether `now` has ever been true. For content that stays mounted once it has been opened. */
 export const useOnce = (now: boolean) => {
   const [once, setOnce] = useState(now);
 

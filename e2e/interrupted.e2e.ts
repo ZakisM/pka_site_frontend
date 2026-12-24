@@ -48,7 +48,7 @@ test("with the episode's own tab open, Enter plays no result out of sight", asyn
   await page.locator("[data-hit]").nth(1).click();
   await page.getByRole("button", { name: "Now playing" }).click();
 
-  const { url } = { url: page.url() };
+  const url = page.url();
 
   await searchBox(page).focus();
   await page.keyboard.press("ArrowDown");

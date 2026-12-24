@@ -1,19 +1,21 @@
 import { unpin } from "@/lib/layout";
 
 /**
- * What the panel beside the video holds, as the panel changes size. Its edge
- * takes the list with it: the list opens out of the moments, and shrinks back
- * into them, rather than an empty sheet doing so between the two. The list
- * moves by transform alone, cut off where the panel ends.
+ * Swaps what the panel holds while the panel changes size. The list opens out
+ * of the moments and shrinks back into them along with the panel's edge, rather
+ * than an empty panel growing or shrinking between the two. The list moves by
+ * transform alone, clipped where the panel ends.
  */
 
-// How far into the change what is leaving has gone, and the other starts to come.
+// The point in the animation, from 0 to 1, where the old contents have gone and
+// the new ones start to appear.
 const LEFT_BY = 0.18;
 const COMES_AT = { opening: 0.126, closing: 0.06, neither: 0.1 };
-// A list goes from the moment of the click, and not once the player's picture
-// has been taken as the rest does: its pictures were seen to linger.
+// A closing list fades from the moment of the click. Everything else waits for
+// the browser to capture the player, and thumbnails were visibly left behind if
+// they waited too.
 const LIST_GOES_MS = 100;
-// The panel staying as it is: one is gone before the other is much to look at.
+// When the panel keeps its size, how long the new contents take to appear.
 const COMES_MS = 260;
 
 /** Marks an animation that doesn't wait for the others. */
@@ -37,9 +39,9 @@ export const heldBy = (slide: HTMLElement): Held => {
 const isList = (layer: HTMLElement) => layer.classList.contains("panel-scroll");
 
 /**
- * What was in the panel stays in sight, and a list as wide as it was, so its
- * rows don't wrap anew. Before anything is measured: hidden first and shown
- * again, hundreds of cards would be styled twice.
+ * Keeps the old contents visible, and a list at its old width so its rows don't
+ * wrap again. Must run before anything is measured: hiding hundreds of cards
+ * and showing them again would restyle them twice.
  */
 export const keepLeaving = (slide: HTMLElement, before: Held, width: number) => {
   const now = shownLayer(slide);
@@ -62,7 +64,7 @@ export const keepLeaving = (slide: HTMLElement, before: Held, width: number) => 
   }
 };
 
-/** Puts back what a change needed only while it was going on. */
+/** Removes what was only needed during the animation. */
 export const settlePanel = (clip: HTMLElement) => {
   clip.style.removeProperty("overflow");
   clip.style.removeProperty("clip-path");
@@ -70,8 +72,9 @@ export const settlePanel = (clip: HTMLElement) => {
   for (const element of clip.querySelectorAll<HTMLElement>("[data-leaving]")) {
     delete element.dataset.leaving;
 
-    // The width it left at, which turning a tablet makes wrong. Not the
-    // results: they would be laid out again as the movement ends.
+    // Unpin the list, because its old width is wrong after a tablet is turned.
+    // Not the results: that would lay them out again just as the animation
+    // ends.
     if (element.classList.contains("panel-browse")) {
       unpin(element);
     }
@@ -79,8 +82,8 @@ export const settlePanel = (clip: HTMLElement) => {
 };
 
 /**
- * Held at nothing until it is cancelled: over before the rest of the change,
- * what is leaving would come back into sight until that ended.
+ * Fades out and stays out until cancelled. It ends before the rest of the
+ * change does, and without that hold what is leaving would reappear.
  */
 export const fadeOut = (leaving: HTMLElement, from: number) =>
   leaving.animate([{ opacity: from }, { opacity: 0 }], { duration: LIST_GOES_MS, id: AT_ONCE, fill: "forwards" });
@@ -93,11 +96,11 @@ const cancelFades = (layer: HTMLElement) => {
   }
 };
 
-/** One thing in the panel for another, the panel staying as it is: its tabs. */
+/** Swaps the contents of a panel that keeps its size: its tabs. */
 export const swapLayers = async (leaving: HTMLElement, entering: HTMLElement) => {
   const from = Number(getComputedStyle(leaving).opacity);
 
-  // Changed back before the last had finished.
+  // Swapped back before the last swap had finished.
   cancelFades(leaving);
   cancelFades(entering);
   delete entering.dataset.leaving;
@@ -118,14 +121,18 @@ interface Swap {
   clip: HTMLElement;
   leaving: HTMLElement | null;
   entering: HTMLElement | null;
-  // How much each shows as this starts, which is part of it mid-change.
+  // How opaque each one is as this starts: in between if the last change was
+  // interrupted.
   shown: { leaving: number; entering: number };
   fromWidth: number;
   toWidth: number;
   timing: { duration: number; easing: string };
 }
 
-/** The animations for the change. They hold what they end at: cancel them once all are done. */
+/**
+ * Returns the animations for the change. Each holds its final state, so cancel
+ * them all once every one is done.
+ */
 export const swapPanel = ({ clip, leaving, entering, shown, fromWidth, toWidth, timing }: Swap): Animation[] => {
   const { duration } = timing;
   const opens = toWidth > fromWidth;
@@ -139,8 +146,8 @@ export const swapPanel = ({ clip, leaving, entering, shown, fromWidth, toWidth, 
   const comesAt = COMES_AT[opens ? "opening" : side];
   const animations: Animation[] = [];
 
-  // Only opacity and transform are animated. Anything else, even one that
-  // stays the same throughout, takes the whole animation off the graphics card.
+  // Animate opacity and transform only. Any other property, even one that never
+  // changes, stops the whole animation running on the graphics card.
   if (leaving && leaving !== entering) {
     const fade = opens
       ? leaving.animate([{ opacity: shown.leaving }, { opacity: 0, offset: LEFT_BY }, { opacity: 0 }], { duration })
@@ -167,7 +174,8 @@ export const swapPanel = ({ clip, leaving, entering, shown, fromWidth, toWidth, 
     animations.push(withEdge(entering));
   }
 
-  // The panel has its new size already: what is leaving reaches past it.
+  // The panel already has its new, smaller size, so the leaving list must be
+  // clipped to where its edge appears to be.
   if (closes) {
     clip.style.overflow = "visible";
     clip.style.clipPath = `inset(0 0 0 ${toWidth - fromWidth}px)`;

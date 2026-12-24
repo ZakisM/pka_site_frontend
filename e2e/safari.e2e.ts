@@ -166,7 +166,6 @@ test("the results hold still on the way back up beside the video", async ({ page
       const before = seen?.getBoundingClientRect().top ?? 0;
 
       element.scrollTop -= 200;
-      // eslint-disable-next-line no-await-in-loop -- one step after another
       await new Promise((resolve) => {
         setTimeout(resolve, 80);
       });

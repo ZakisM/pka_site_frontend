@@ -9,8 +9,8 @@ interface ThumbnailProps {
   episodeNumber: number;
   videoId: string;
   progress?: WatchProgress;
-  // Off screen, but wanted soon: the browser's own idea of soon is too late
-  // for a list that is scrolled fast.
+  // Load it before it is on screen. The browser's own lazy loading starts too
+  // late for a list that is scrolled fast.
   early?: boolean;
 }
 
@@ -21,14 +21,15 @@ type Source = "webp" | "jpg" | "none";
 // back to the JPEG, and a removed video shows its episode number instead.
 const FALLBACK: Record<Source, Source> = { webp: "jpg", jpg: "none", none: "none" };
 
-// The source each video's picture last loaded from. Cards come and go as the
-// list scrolls: one seen before is there at once, without fading in again.
+// Which source each picture last loaded from. Cards are removed and re-created
+// as the list scrolls, and a picture seen before shows at once, without fading
+// in again.
 const seen = new Map<string, Source>();
 
 interface Attempt {
   videoId: string;
   source: Source;
-  // How many times the connection had come back by then (lib/connection).
+  // The number of reconnections at the time of this attempt (lib/connection).
   connection: number;
 }
 
@@ -47,7 +48,7 @@ export const Thumbnail = ({ episodeNumber, videoId, progress, early = false }: T
     connection,
   }));
 
-  // Or once the connection is back, if that is why it has none.
+  // Try again when the connection returns, in case that is why it failed.
   if (attempt.videoId !== videoId || (attempt.source === "none" && attempt.connection !== connection)) {
     setAttempt({ videoId, source: "webp", connection });
     setLoaded(false);

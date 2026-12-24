@@ -9,7 +9,8 @@ import { Thumbnail } from "@/ui/Thumbnail";
 import { playFrom } from "@/lib/intents";
 import { useEpisodeProgress } from "@/player/useEpisodeProgress";
 
-// Given the width, an episode stands beside its moments rather than over them.
+// In a wide panel, the episode stands beside its moments rather than above
+// them.
 const groupStyles =
   "py-2.5 not-first:border-t not-first:border-line @min-[620px]/results:grid @min-[620px]/results:grid-cols-[clamp(200px,28cqw,280px)_minmax(0,1fr)] @min-[620px]/results:gap-x-2 @min-[620px]/results:py-4";
 const episodeGrid =
@@ -41,9 +42,8 @@ export const ResultGroup = ({ group, query, terms, watching, playing, openedAs, 
   const groupRef = useRef<HTMLElement | null>(null);
 
   const name = `${query}|${episodeId}`;
-  // Rendered so from the start: anything measured before an effect could say it
-  // has every episode laid out.
-  // eslint-disable-next-line react/hook-use-state -- as it was at first, for good: nothing sets it
+  // In the first render, not an effect: anything that measured the page before
+  // the effect ran would lay out every episode.
   const [height] = useState(() => lastHeight(name, openedAs));
 
   useEffect(() => (groupRef.current ? markFarAway(groupRef.current, name) : undefined), [name]);
@@ -59,8 +59,8 @@ export const ResultGroup = ({ group, query, terms, watching, playing, openedAs, 
         <Link
           to="/watch/$episodeId"
           params={{ episodeId }}
-          // The episode by itself, for a tab of its own or to copy. Pressed, it
-          // opens beside the results.
+          // The link itself opens the episode alone, for a new tab or for
+          // copying. A plain click opens it beside the results.
           search={{}}
           onClick={(event) => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {

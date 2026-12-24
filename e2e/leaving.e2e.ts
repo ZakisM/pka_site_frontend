@@ -12,7 +12,7 @@ const watch = async (page: Page, act: () => Promise<void>) => {
   await page.evaluate(() => {
     const seen: Record<Layer, number>[] = [];
     const started = performance.now();
-    // It runs in the page, where nothing out here is.
+    // Defined here because it runs in the page, where nothing outside exists.
     // eslint-disable-next-line unicorn/consistent-function-scoping
     const shown = (selector: string) => {
       const layer = document.querySelector(`.panel-slide > ${selector}`);
@@ -92,9 +92,7 @@ for (const [name, before, act, layer] of changes) {
     await expect(page.locator("aside [data-index='0']")).toBeVisible();
 
     for (const step of before) {
-      // eslint-disable-next-line no-await-in-loop -- one after another
       await step(page);
-      // eslint-disable-next-line no-await-in-loop -- one after another
       await page.waitForTimeout(800);
     }
 
@@ -108,9 +106,7 @@ test("changing tabs and panels faster than they move leaves the right one in ful
   await page.waitForTimeout(700);
 
   for (const name of ["Now playing", "Results", "Now playing", "Results", "Now playing"]) {
-    // eslint-disable-next-line no-await-in-loop -- one after another
     await tab(name)(page);
-    // eslint-disable-next-line no-await-in-loop -- one after another
     await page.waitForTimeout(40);
   }
 

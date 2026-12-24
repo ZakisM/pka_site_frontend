@@ -1,12 +1,14 @@
 import { fadeOut } from "./panelSwap";
 
 /**
- * The title and the timeline under the video, as a wide panel closes. The title
- * wraps anew for a video that is so much larger, so a copy of it as it was
- * fades out where that was, and then it fades in. The timeline goes the same way.
+ * Fades the title and the timeline when a wide panel closes and the video
+ * grows. The title wraps differently at its new width, so a copy of the old one
+ * fades out in place, and then the new one fades in. The timeline does the
+ * same.
  */
 
-// A video this much of its new width already: the title stays as it is.
+// If the video already had this share of its new width, the title is left
+// alone.
 const NEARLY = 0.85;
 
 export interface TimelinePlace {
@@ -62,7 +64,7 @@ export const swapBar = (
       animations.push(fadeOut(was, 1));
     }
 
-    // Under the panel too, so it waits for the panel to have drawn back over it.
+    // The panel still covers this at first, so wait until it has shrunk away.
     animations.push(title.animate([{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1 }], { duration }));
   }
 

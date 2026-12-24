@@ -6,15 +6,15 @@ interface PillGroupProps<T extends string | number> {
   options: { value: T; label: string }[];
   value: T | null;
   onChange: (value: T) => void;
-  // On a surface of its own, for a few choices side by side.
+  // Draws a background around the choices.
   boxed?: boolean;
   className?: string;
 }
 
 /**
- * Choices in a row, with a white pill that slides to the one picked. Its two
- * edges each move by transform alone (.pill-start and .pill-end in styles.css),
- * so it slides on smoothly while the page is busy with what was picked.
+ * Choices in a row, with a white pill that slides to the picked one. The pill's
+ * two edges each move by transform alone (.pill-start and .pill-end in
+ * styles.css), so it slides smoothly while the page is busy.
  */
 export const PillGroup = <T extends string | number>({
   label,
@@ -47,7 +47,7 @@ export const PillGroup = <T extends string | number>({
       if (picked && picked.offsetWidth > 0) {
         const last = group.querySelector<HTMLElement>("button:last-of-type") ?? picked;
 
-        // As long as the row, which can be wider than what shows of it.
+        // The full length of the row, which may be wider than what is visible.
         track.style.width = `${last.offsetLeft + last.offsetWidth}px`;
         start.style.transform = `translateX(${picked.offsetLeft}px)`;
         end.style.transform = `translateX(${picked.offsetWidth}px)`;
@@ -86,7 +86,8 @@ export const PillGroup = <T extends string | number>({
           <span ref={endRef} className="pill-end" />
         </span>
       </span>
-      {/* The one picked is a layer of its own (will-change): Safari drew the pill, which is one, over its words. */}
+      {/* The picked choice gets a layer of its own (will-change). Without it
+          Safari draws the pill, which has one, over the text. */}
       {options.map((option) => (
         <button
           key={option.value}

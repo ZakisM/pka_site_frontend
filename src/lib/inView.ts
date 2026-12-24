@@ -1,4 +1,7 @@
-/** The first for which `reached` holds, of a list where it holds for all after that one. */
+/**
+ * The first item for which `reached` holds, found by halving: it must hold for
+ * every item after that one too.
+ */
 const firstWhere = (items: HTMLElement[], reached: (box: DOMRect) => boolean) => {
   let low = 0;
   let high = items.length;
@@ -18,9 +21,10 @@ const firstWhere = (items: HTMLElement[], reached: (box: DOMRect) => boolean) =>
 };
 
 /**
- * The first of the results matching `selector` that starts at `top` or below.
- * By way of the episode it is in: asking where something in one far out of
- * sight is (search/farAway) has the browser lay that episode out to answer.
+ * The first result matching `selector` that starts at `top` or below. Finds its
+ * episode first: measuring something inside an episode that is skipped for
+ * being off screen (search/farAway) would make the browser lay that episode
+ * out.
  */
 export const firstResultFrom = (panel: HTMLElement, selector: string, top: number) => {
   const groups = [...panel.querySelectorAll<HTMLElement>(".result-group")];

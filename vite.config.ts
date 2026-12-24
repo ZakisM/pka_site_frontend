@@ -111,105 +111,86 @@ export default defineConfig({
       browser: true,
     },
     ignorePatterns: ["src/routeTree.gen.ts"],
+    // Everything that finds bugs, slow code or code that is hard to follow. The
+    // remaining categories are matters of taste that often contradict each
+    // other, so the ones used here are listed one by one.
     categories: {
       correctness: "error",
       suspicious: "error",
       pedantic: "error",
       perf: "error",
-      style: "error",
-      restriction: "error",
-      nursery: "error",
     },
     rules: {
-      // Only a comment's first line starts with a capital; the lines it
-      // wraps onto carry on the sentence.
-      "eslint/capitalized-comments": ["error", "always", { ignoreConsecutiveComments: true }],
-      "eslint/id-length": "off",
+      // Rules from those categories that don't suit this codebase.
       "eslint/max-depth": "off",
+      // Explaining something shouldn't count against a file.
+      "eslint/max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
       "eslint/max-lines-per-function": "off",
       "eslint/max-nested-callbacks": "off",
-      "eslint/max-statements": "off",
       "eslint/new-cap": "off",
-      "eslint/no-console": "off",
-      "eslint/no-duplicate-imports": [
-        "error",
-        {
-          allowSeparateTypeImports: true,
-        },
-      ],
-      "eslint/no-magic-numbers": "off",
-      "eslint/no-ternary": "off",
-      "eslint/no-undefined": "off",
-      "eslint/no-void": [
-        "error",
-        {
-          allowAsStatement: true,
-        },
-      ],
-      "eslint/one-var": "off",
+      "eslint/no-inline-comments": "off",
       "eslint/require-await": "off",
-      "eslint/sort-keys": "off",
-      "eslint/yoda": "off",
-      "import/exports-last": "off",
-      "import/group-exports": "off",
       "import/max-dependencies": "off",
-      "import/no-named-export": "off",
       "import/no-unassigned-import": "off",
-      "import/prefer-default-export": "off",
-      "oxc/no-async-await": "off",
-      "oxc/no-optional-chaining": "off",
-      "oxc/no-rest-spread-properties": "off",
-      "promise/avoid-new": "off",
-      "react/forbid-component-props": "off",
-      "react/function-component-definition": [
-        "error",
-        {
-          namedComponents: "arrow-function",
-          unnamedComponents: "arrow-function",
-        },
-      ],
       "react/jsx-filename-extension": "off",
-      "react/jsx-handler-names": "off",
-      "react/jsx-max-depth": "off",
-      "react/jsx-no-literals": "off",
-      "react/no-multi-comp": "off",
       "react/react-in-jsx-scope": "off",
-      "typescript/consistent-indexed-object-style": "off",
       "typescript/consistent-return": "off",
-      "typescript/consistent-type-definitions": "off",
-      "typescript/explicit-function-return-type": "off",
-      "typescript/explicit-module-boundary-types": "off",
-      "typescript/no-confusing-void-expression": [
-        "error",
-        {
-          ignoreArrowShorthand: true,
-        },
-      ],
-      "typescript/no-explicit-any": "off",
+      "typescript/no-confusing-void-expression": ["error", { ignoreArrowShorthand: true }],
       "typescript/only-throw-error": [
         "error",
-        {
-          allow: [
-            {
-              from: "package",
-              name: "Redirect",
-              package: "@tanstack/router-core",
-            },
-          ],
-        },
+        { allow: [{ from: "package", name: "Redirect", package: "@tanstack/router-core" }] },
       ],
       "typescript/prefer-readonly-parameter-types": "off",
-      "typescript/require-await": "error",
-      "unicorn/filename-case": "off",
-      "unicorn/no-null": "off",
+      // Wrong for "12px", which is what CSS answers with.
+      "unicorn/prefer-number-coercion": "off",
+
+      // Imports and exports.
+      "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
+      "eslint/sort-imports": "error",
+      "import/first": "error",
+      "import/no-cycle": "error",
+      "import/no-default-export": "error",
+      "import/no-mutable-exports": "error",
+      "typescript/consistent-type-imports": "error",
       "vite-plus/prefer-vite-plus-imports": "error",
+
+      // Style.
+      "eslint/arrow-body-style": "error",
+      "eslint/curly": "error",
+      "eslint/func-style": "error",
+      "eslint/no-lonely-if": "error",
+      "eslint/no-nested-ternary": "error",
+      "eslint/no-param-reassign": "error",
+      "eslint/no-var": "error",
+      "eslint/object-shorthand": "error",
+      "eslint/operator-assignment": "error",
+      "eslint/prefer-const": "error",
+      "eslint/prefer-template": "error",
+      "react/function-component-definition": [
+        "error",
+        { namedComponents: "arrow-function", unnamedComponents: "arrow-function" },
+      ],
+      "react/jsx-boolean-value": "error",
+      "react/jsx-curly-brace-presence": "error",
+      "react/self-closing-comp": "error",
+      "unicorn/prefer-global-this": "error",
+
+      // Type safety and React.
+      "react/button-has-type": "error",
+      "react/exhaustive-effect-dependencies": "error",
+      "react/no-danger": "error",
+      "react/only-export-components": "error",
+      "typescript/no-explicit-any": "error",
+      "typescript/no-non-null-assertion": "error",
+      "typescript/no-unsafe-type-assertion": "error",
+      "typescript/strict-boolean-expressions": "error",
+      "typescript/switch-exhaustiveness-check": "error",
     },
     overrides: [
       {
         files: ["vite.config.ts"],
         rules: {
           "import/no-default-export": "off",
-          "import/no-nodejs-modules": "off",
         },
       },
       {
@@ -219,9 +200,10 @@ export default defineConfig({
         },
       },
       {
-        files: ["**/*.d.ts"],
+        // The steps of a test have to run one after another.
+        files: ["e2e/**"],
         rules: {
-          "import/unambiguous": "off",
+          "eslint/no-await-in-loop": "off",
         },
       },
       {

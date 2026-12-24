@@ -86,7 +86,8 @@ export const SearchField = () => {
     }
 
     if (term) {
-      // A new search starts at the top, even for a query searched before.
+      // A new search starts at the top, even if the same query was searched
+      // before.
       forgetPlace(term);
       showResults(term);
     } else {
@@ -140,9 +141,9 @@ export const SearchField = () => {
           clearTimeout(settlingRef.current ?? undefined);
           settlingRef.current = setTimeout(() => settle(text.trim()), TYPING_SETTLE_MS);
         }}
-        // Focusing selects the kept query so typing replaces it. The mouseup
-        // of the click that focused the box would collapse that selection to
-        // A caret, so that one mouseup is cancelled.
+        // Focusing selects the kept query so that typing replaces it. The
+        // mouseup of the click that focused the box would undo that selection,
+        // so that one mouseup is cancelled.
         onFocus={(event) => event.currentTarget.select()}
         // Clicking back into a kept query brings its results back as they
         // were. On click, not focus: returning to the browser window re-fires

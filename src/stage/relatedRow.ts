@@ -1,24 +1,27 @@
 /**
- * What is under the video, "In other episodes", as the stage changes shape. It
- * goes with the title above it, fading out for a panel that needs its place and
- * back in after one. It stays on the page meanwhile (`data-away`), out of sight.
+ * The row under the video, "In other episodes", as the stage changes shape. It
+ * fades out with the title when a wide panel needs the room, and back in
+ * afterwards. In between it stays mounted but hidden (`data-away`).
  */
 
 const rowOf = (stage: HTMLElement) => stage.querySelector<HTMLElement>(".stage-related");
 
-/** Out of sight for good, once it has gone. */
+/** Hides the row once it has faded out. */
 export const settleRelated = (stage: HTMLElement) => {
   delete rowOf(stage)?.dataset.leaving;
 };
 
-/** How far under the title bar's top the row is, while it is there. */
+/** How far below the title bar's top the row is, while it is shown. */
 export const relatedGap = (stage: HTMLElement, barTop: number) => {
   const row = rowOf(stage);
 
   return row && row.dataset.away === undefined ? row.offsetTop - barTop : null;
 };
 
-/** How much of it shows at this moment, or did before the change (`wasThere`) if nothing is moving. */
+/**
+ * The row's current opacity. With nothing moving, that is whether it was shown
+ * before the change (`wasThere`).
+ */
 export const relatedShown = (stage: HTMLElement, moving: boolean, wasThere: boolean) => {
   const row = rowOf(stage);
 
@@ -60,7 +63,8 @@ export const moveRelated = (stage: HTMLElement, { shown, gap, fromTop, toTop, ti
     return [];
   }
 
-  // Out of the page's flow by now, at the top of the stage.
+  // The row is already out of the page's flow, positioned at the top of the
+  // stage.
   const at = (top: number) => ({ transform: `translateY(${top + gap}px)` });
 
   row.dataset.leaving = "";

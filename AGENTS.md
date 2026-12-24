@@ -55,7 +55,7 @@ Breakpoints are the custom `desktop:`/`mobile:` variants, not Tailwind's widths:
 
 ### Lint
 
-oxlint runs every rule category at error, with the React, jsx-a11y, import and promise plugins and type-aware TypeScript rules; the `lint` block in `vite.config.ts` turns off the few that contradict the codebase's conventions. Fix what it reports. When a rule is wrong for one line — say, an effect dependency that only exists to re-run it — suppress that rule on that line and say why in the comment above; unused suppressions fail the lint.
+oxlint runs the categories that find bugs, slow code and code that is hard to follow (correctness, suspicious, pedantic, perf), type-aware and with the React, jsx-a11y, import and promise plugins. Rules of style are listed one by one in the `lint` block of `vite.config.ts`: add one there when it makes the code better, not to have it all. Fix what it reports. When a rule is wrong for one line — say, an effect dependency that only exists to re-run it — suppress that rule on that line and say why in the comment above; unused suppressions fail the lint.
 
 ## Commit & Pull Request Guidelines
 

@@ -20,9 +20,9 @@ export const EpisodesButton = ({ className }: { className: string }) => {
 };
 
 /**
- * They name an alias, which redirects to whichever episode it picked: so they
- * open in a new tab. Pressed here, the pick is made first and then opened, as
- * from the list, and the address is never the alias, for a search to be added to.
+ * The links point at an alias that redirects to a random pick, so that they
+ * work in a new tab. A plain click makes the pick first and opens that instead,
+ * so the address is never the alias: a search added to it would pick again.
  */
 const useOpenRandom = (kind: Random) => {
   const navigate = useNavigate();

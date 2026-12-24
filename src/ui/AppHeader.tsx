@@ -20,7 +20,7 @@ export const AppHeader = () => (
         aria-label="PKA Index home"
         className="press flex h-11 min-w-11 shrink-0 items-center rounded-lg"
         onClick={(event) => {
-          // Left alone when it is opening a tab of its own.
+          // Not when the click opens a new tab.
           if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
             resetHome();
           }

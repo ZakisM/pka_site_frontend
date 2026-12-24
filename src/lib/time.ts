@@ -15,7 +15,7 @@ export const formatTimestamp = (seconds: number) => {
 // A length rather than a position, rounded to what a glance needs: "2h 10m",
 // "7m", "45s".
 export const formatDuration = (seconds: number) => {
-  // Minutes round, so the last half minute before the hour is the hour.
+  // Minutes are rounded, so 59m 40s counts as an hour rather than "60m".
   if (seconds >= 3600 || Math.round(seconds / 60) >= 60) {
     const whole = Math.max(seconds, 3600);
 

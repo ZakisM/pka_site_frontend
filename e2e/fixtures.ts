@@ -116,7 +116,6 @@ const installFakeYouTube = () => {
       return { video_id: this.videoId };
     }
 
-    // eslint-disable-next-line class-methods-use-this
     public destroy() {
       // Nothing to tear down: there is no iframe.
     }

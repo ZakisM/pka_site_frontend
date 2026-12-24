@@ -4,7 +4,8 @@ import { placeInWall } from "@/lib/wall";
 import { useEffect } from "react";
 
 const SHOWN = ".panel-scroll[data-shown='true']";
-// After the last scroll event: often enough, and never in the way of one.
+// Wait this long after the last scroll event before measuring, so it never
+// slows a scroll down.
 const RESTED_MS = 120;
 
 /** The first item in sight, and how far down the screen it is. */
@@ -13,14 +14,15 @@ const firstInSight = (stage: HTMLElement) => {
   const first = list?.querySelector(":is([data-hit], .episode-card)");
   const video = stage.querySelector(".stage-video")?.getBoundingClientRect();
   const panel = stage.querySelector(".stage-panel")?.getBoundingClientRect();
-  // Under the video or beside it, whichever the panel is.
+  // Below the video if the panel is under it, or else the panel's own top.
   const top = panel && video && panel.left < video.right ? Math.max(0, video.bottom, panel.top) : (panel?.top ?? 0);
 
   if (!list || !first || first.getBoundingClientRect().top >= top - 1) {
     return;
   }
 
-  // Only the cards near the screen exist (browse/useWindow): few to look through.
+  // Only the cards near the screen exist (browse/useWindow), so there are few
+  // to look through.
   return (
     firstResultFrom(list, "[data-hit]", top) ??
     [...list.querySelectorAll<HTMLElement>(".episode-card")].find((card) => card.getBoundingClientRect().top >= top)
@@ -28,7 +30,8 @@ const firstInSight = (stage: HTMLElement) => {
 };
 
 interface Place {
-  // Where it was on screen again, for a list that goes on being beside the video.
+  // Puts it back where it was on screen, for a list that stays beside the
+  // video.
   restore: () => void;
   show: () => void;
 }
@@ -47,7 +50,8 @@ const placeOf = (item: HTMLElement): Place => {
       }
     },
     show: () => {
-      // An episode's card may have gone (browse/useWindow), or be another by now.
+      // The card may have been removed, or reused for another episode
+      // (browse/useWindow).
       const card = topInWall ? panel?.querySelector(`[data-wall] > [href="${href}"]`) : item;
 
       if (card) {
@@ -59,7 +63,7 @@ const placeOf = (item: HTMLElement): Place => {
   };
 };
 
-/** The shape of the episode list's rows, while it shows: a card is somewhere else once it changes. */
+/** Identifies the layout of the episode list's rows: when this changes, every card has moved. */
 const rowsOf = (stage: HTMLElement | null) => {
   const wall = stage?.querySelector<HTMLElement>(".panel-browse[data-shown='true'] [data-wall]");
 
@@ -67,8 +71,8 @@ const rowsOf = (stage: HTMLElement | null) => {
 };
 
 /**
- * Turning a phone or tablet changes what scrolls: the page, or the panel. The
- * list or the results stay at what was being looked at.
+ * Keeps the list or the results at what was being looked at when a phone or
+ * tablet is turned, which changes whether the page or the panel scrolls.
  */
 export const useKeepPlace = (stageRef: React.RefObject<HTMLElement | null>) => {
   useEffect(() => {
@@ -90,7 +94,8 @@ export const useKeepPlace = (stageRef: React.RefObject<HTMLElement | null>) => {
 
       clearTimeout(waiting.timer);
 
-      // Once it is laid out anew, and again when the cards now near are there.
+      // Once after the new layout, and again once the cards now near the screen
+      // exist.
       requestAnimationFrame(() => {
         kept?.show();
         requestAnimationFrame(() => {
@@ -101,7 +106,8 @@ export const useKeepPlace = (stageRef: React.RefObject<HTMLElement | null>) => {
       });
     });
 
-    // A window made wider or narrower, the panel still beside the video.
+    // The window was resized without the layout changing between beside and
+    // stacked.
     const sizes = new ResizeObserver(() => {
       const now = rowsOf(stageRef.current);
 

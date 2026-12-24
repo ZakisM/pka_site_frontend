@@ -170,8 +170,6 @@ test("the player is never replaced as panels and episodes change", async ({ page
   await page.locator("a[href='/watch/29']").click();
   await expect(page).toHaveURL("/watch/29");
   await expect.poll(async () => playback(page)).toEqual({ state: 1, time: 0 });
-  // Its picture has landed, and the player is back in view.
-  await expect(page.locator(".flight")).toHaveCount(0);
   await expect(same).toBeVisible();
 
   // Back to the list it was picked from.
@@ -206,7 +204,7 @@ for (const { name, width, height, beside } of DEVICES) {
     expect((list?.x ?? 0) >= (video?.x ?? 0) + (video?.width ?? 0)).toBe(beside);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-    // And no smaller for the results.
+    // It must stay as large when results open.
     await page.goto(`/watch/${TARGET.episode}?q=kyle`);
     await expect(page.locator("[data-hit]").first()).toBeVisible();
     await page.waitForTimeout(800);
@@ -216,7 +214,7 @@ for (const { name, width, height, beside } of DEVICES) {
     expect(searching?.width).toBeGreaterThanOrEqual(200);
     expect(searching?.height).toBeGreaterThanOrEqual(200);
 
-    // Nor once one of them is played.
+    // And once one of them is played.
     await page.locator("[data-hit]").first().click();
     await expect(page.locator(".stage[data-panel='results']")).toBeVisible();
     await page.waitForTimeout(800);

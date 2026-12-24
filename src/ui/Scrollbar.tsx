@@ -7,16 +7,17 @@ const SETTLE_MS = 300;
 const WHEEL_UNITS = [1, 18];
 
 interface ScrollbarProps {
-  // The element that scrolls. It hides the browser's own bar.
+  // The element that scrolls, with the browser's own scrollbar hidden.
   scrollRef: React.RefObject<HTMLElement | null>;
   shown?: boolean;
   className?: string;
 }
 
 /**
- * A scrollbar over the edge of a panel, beside what scrolls: always there when
- * there is more to see, taking no width from it, and alike on every system.
- * Only for looks and the mouse: the wheel, touch and keys are the browser's.
+ * A scrollbar drawn over the edge of a panel. It shows whenever there is more
+ * to see, takes no width, and looks the same on every system. The wheel, touch
+ * and keys still scroll natively; this only shows the position and can be
+ * dragged.
  */
 export const Scrollbar = ({ scrollRef, shown = true, className = "" }: ScrollbarProps) => {
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -31,7 +32,7 @@ export const Scrollbar = ({ scrollRef, shown = true, className = "" }: Scrollbar
       return;
     }
 
-    // Pixels scrolled for each one the thumb moves.
+    // Pixels scrolled for each pixel the thumb moves.
     let ratio = 0;
 
     const move = () => {
@@ -53,8 +54,8 @@ export const Scrollbar = ({ scrollRef, shown = true, className = "" }: Scrollbar
 
       const at = ratio > 0 ? scroller.scrollTop / ratio : 0;
 
-      // More came in at the end: it eases to its new place rather than jumping,
-      // on top of following the scroll. Not while it is held.
+      // More content arrived at the end, so ease the thumb to its new place
+      // rather than jumping. Not while it is held.
       if (needed && wasShown && last.view === clientHeight && last.content !== scrollHeight && !grabbed) {
         thumb.animate([{ transform: `translateY(${last.at - at}px) scaleY(${last.length / length})` }, {}], {
           duration: reducedMotion() ? 0 : SETTLE_MS,
@@ -66,7 +67,8 @@ export const Scrollbar = ({ scrollRef, shown = true, className = "" }: Scrollbar
       last = { content: scrollHeight, view: clientHeight, length, at };
     };
 
-    // What is in it can grow without it: watch each part, and for new ones.
+    // The content can grow without the scroller resizing, so watch each child,
+    // including new ones.
     const sizes = new ResizeObserver(measure);
     const watch = () => {
       sizes.disconnect();
@@ -85,7 +87,8 @@ export const Scrollbar = ({ scrollRef, shown = true, className = "" }: Scrollbar
         thumb.setPointerCapture(event.pointerId);
         grabbed = { y: event.clientY, top: scroller.scrollTop };
         thumb.dataset.grabbed = "";
-        // For whatever else moves it (watch/useFollowActive).
+        // Tells the rest of the page that it is being dragged
+        // (watch/useFollowActive).
         scroller.dataset.grabbed = "";
       }
     };
@@ -99,8 +102,9 @@ export const Scrollbar = ({ scrollRef, shown = true, className = "" }: Scrollbar
       delete thumb.dataset.grabbed;
       delete scroller.dataset.grabbed;
     };
-    // The thumb is beside what scrolls, not in it. Ours alone: a browser that
-    // takes the wheel to the list by itself would move it twice as far.
+    // The thumb is outside the scrolling element, so a wheel over it must be
+    // passed on. The default is prevented because some browsers scroll the list
+    // anyway, which would move it twice.
     const wheel = (event: WheelEvent) => {
       const { deltaY, deltaMode, ctrlKey } = event;
 

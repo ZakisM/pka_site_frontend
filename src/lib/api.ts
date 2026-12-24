@@ -24,7 +24,7 @@ const unreachableError = (cause: unknown) => {
 
 export const isUnreachable = (error: Error) => error.name === UNREACHABLE;
 
-// Long enough for a slow connection to get the first byte of the episode list;
+// Long enough for a slow connection to get the first byte of the episode list.
 // A request with no answer by then has stalled, and React Query retries it.
 const RESPONSE_TIMEOUT_MS = 30_000;
 

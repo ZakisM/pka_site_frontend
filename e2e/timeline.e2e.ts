@@ -70,7 +70,6 @@ interface Seen {
 const seenAtStart = async (page: Page, list: string, act: () => Promise<void>): Promise<Seen> => {
   const watching = page.evaluate(async (selector) => {
     while ((document.querySelector(".panel-glass")?.getAnimations().length ?? 0) === 0) {
-      // eslint-disable-next-line no-await-in-loop -- one frame after another
       await new Promise((resolve) => {
         requestAnimationFrame(resolve);
       });

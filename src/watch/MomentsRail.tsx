@@ -3,8 +3,8 @@ import { MomentList } from "./MomentList";
 import type { PkaEvent } from "@/lib/api";
 import { flushSync } from "react-dom";
 
-// Stacked, the list shows the moments around the one playing until asked for
-// all of them, so what is under the video is what is going on in it.
+// When stacked, only the moments around the playing one show until all are
+// asked for.
 const BEFORE = 1;
 const AFTER = 6;
 
@@ -20,12 +20,13 @@ export const MomentsRail = ({ events, activeIndex, terms, shown }: MomentsRailPr
   const asideRef = useRef<HTMLElement | null>(null);
   const [expanded, setExpanded] = useState(false);
 
-  // The rows before go in above: the one playing stays where it is on screen.
+  // The earlier rows are added above, so scroll to keep the playing one where
+  // it was on screen.
   const expand = () => {
     const playing = asideRef.current?.querySelector("[data-active]");
     const before = playing?.getBoundingClientRect().top ?? 0;
 
-    // At once, to measure where it has gone.
+    // Synchronously, to measure how far it moved.
     flushSync(() => setExpanded(true));
     globalThis.scrollBy({ top: (playing?.getBoundingClientRect().top ?? 0) - before, behavior: "instant" });
   };

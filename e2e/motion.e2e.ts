@@ -105,12 +105,10 @@ test("clicking All episodes again and again ends with everything in place", asyn
 
   const toggle = page.getByRole("button", { name: "All episodes" }).first();
 
-  /* eslint-disable no-await-in-loop -- one click after another */
   for (let click = 0; click < 7; click += 1) {
     await toggle.click();
     await page.waitForTimeout(90);
   }
-  /* eslint-enable no-await-in-loop */
 
   await page.waitForTimeout(900);
   await expect(page.locator(".stage")).toHaveAttribute("data-panel", "moments");

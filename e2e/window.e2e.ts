@@ -24,7 +24,6 @@ test("only the cards near the screen are there, and the list is as tall as all o
     const { left, top, width, height } = element.getBoundingClientRect();
     for (let at = 0; at < element.scrollHeight - element.clientHeight; at += 2500) {
       element.scrollTop = at;
-      // eslint-disable-next-line no-await-in-loop -- one after another
       await new Promise((resolve) => {
         // After the frame that the scroll is in.
         requestAnimationFrame(() => {
@@ -75,9 +74,7 @@ test("the keys go on scrolling the list past the card they started from", async 
   const at = async () => list(page).evaluate((element) => element.scrollTop);
 
   for (let press = 0; press < 9; press += 1) {
-    // eslint-disable-next-line no-await-in-loop -- one after another
     await page.keyboard.press("PageDown");
-    // eslint-disable-next-line no-await-in-loop -- one after another
     await page.waitForTimeout(220);
   }
 

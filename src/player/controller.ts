@@ -1,4 +1,5 @@
-// One owner, so one file: what is wanted, sent and seen are read together.
+// One file, over the line limit, because what is wanted, sent and seen only
+// make sense together.
 /* eslint-disable max-lines */
 import { PlayerState, embedPlayer, loadYouTubeApi } from "@/lib/youtube";
 import { claimPosition, positionOf, savePosition, showPosition } from "./watchHistory";
@@ -32,16 +33,16 @@ export interface StartRequest {
 
 const POLL_MS = 250;
 const FADE_CHECK_MS = 20;
-// Many times what it takes: a page in the background may never finish.
+// Far longer than the fade takes. A background tab may never finish it.
 const FADE_LIMIT_MS = 1500;
-// YouTube's script came, but not its player: blocked, or the connection went.
+// YouTube's script loaded but its player never became ready: it was blocked, or
+// the connection went.
 const GIVE_UP_MS = 20_000;
 const SWITCH_RETRY_MS = 3000;
 const SWITCH_RETRIES = 2;
-// A video that hasn't started by then is waiting to be pressed, and what the
-// player says is about it.
+// How long after a switch the player's state can still be about the last video.
 const UNSTARTED_MS = 1500;
-// More than it plays between two polls.
+// Further than playback can move between two polls.
 const SCRUBBED_SECONDS = 4;
 
 const timers: {
@@ -51,7 +52,7 @@ const timers: {
 } = {};
 
 let host: HTMLElement | null = null;
-// What `host` is in, from which the iframe takes its place.
+// The parent of `host`, needed because the iframe replaces `host` itself.
 let box: HTMLElement | null = null;
 let creatingIn: HTMLElement | null = null;
 let yt: YouTubePlayer | null = null;
@@ -62,12 +63,14 @@ let videoId: string | null = null;
 let length = 0;
 let wantPlay = false;
 let pending: Pending | null = null;
-// The video last sent to the iframe: tells a switch from a seek.
-// `fresh` once what the player reports is about it: straight after a switch it
-// still says "playing", of the last one.
+// The video last sent to the iframe, which tells a switch from a seek. `seen`
+// once the player reports this video. `fresh` once its state is about this
+// video too: straight after a switch it still says "playing", meaning the last
+// one.
 let sent: { videoId: string; seconds: number; at: number; retries: number; seen: boolean; fresh: boolean } | null =
   null;
-// Asked for before the iframe could take commands, so sent once it can.
+// Something was requested before the iframe could take commands: send it once
+// it can.
 let unsent = false;
 
 const now = () => Date.now();
@@ -79,8 +82,8 @@ const publish = (seconds: number) => {
   }
 };
 
-// Load rather than cue when it should play: a load is never dropped, and if
-// it starts from 0 anyway the poll moves it.
+// Load rather than cue when it should play: a load is never dropped, and if it
+// starts from 0 anyway the poll moves it.
 const switchVideo = (player: YouTubePlayer, id: string, seconds: number) => {
   if (wantPlay) {
     player.loadVideoById(id, Math.floor(seconds));
@@ -91,14 +94,16 @@ const switchVideo = (player: YouTubePlayer, id: string, seconds: number) => {
 
 const switching: { timer?: ReturnType<typeof setTimeout> } = {};
 
-// Asked of the page rather than timed: a busy one starts the fade late.
+// Asks the page rather than timing it, because a busy page starts the fade
+// late.
 const fadedOut = () => {
   const fading = document.querySelector(".player-host");
 
   return !fading || Number(getComputedStyle(fading).opacity) === 0;
 };
 
-// YouTube clears the last video to black at once: only when it is out of sight.
+// Switching makes YouTube show black at once, so wait until the last video has
+// faded out.
 const switchOnceFaded = (id: string) => {
   const asked = now();
   const change = () => {
@@ -133,7 +138,8 @@ const send = () => {
 
   unsent = false;
   const seconds = pending?.seconds ?? positionOf(videoId);
-  // Seen, then left: the viewer picked another video inside YouTube's player.
+  // This video was on screen and no longer is: the viewer picked another one
+  // inside YouTube's player.
   const left = sent?.seen === true && yt.getVideoData()?.video_id !== videoId;
 
   if (sent?.videoId === videoId && !left) {
@@ -168,8 +174,8 @@ const aim = (seconds: number, play: boolean) => {
   send();
 };
 
-// Where the video goes on from. A finished one starts over, which isn't saved
-// until it plays: opening it leaves it watched.
+// Where to resume the video from. A finished one starts over, but that isn't
+// saved until it plays: just opening it leaves it marked as watched.
 const goOnFrom = (id: string) => {
   const left = positionOf(id);
   const finished = watchProgress(left, length)?.finished === true;
@@ -184,13 +190,14 @@ const goOn = (id: string, play: boolean) => {
   send();
 };
 
-// Another tab moved the video this one only has ready: go on from there.
+// Another tab moved this video while it was only cued here: take that position.
 const moved = (id: string) => {
   if (playedVideo.get() === id) {
     return false;
   }
 
-  // As the poll finds it once it plays: a seek now would start it.
+  // Only note the position, for the poll to apply once it plays: seeking a cued
+  // video would start it.
   queueMicrotask(() => {
     if (videoId === id) {
       goOnFrom(id);
@@ -200,8 +207,9 @@ const moved = (id: string) => {
   return true;
 };
 
-// The old video still up long after a switch means it was lost: resend it.
-// Once the new one has been seen, another video is the viewer's own pick.
+// Still showing the last video long after a switch means the switch was lost:
+// send it again. Not once the new video has been seen, as another one is then
+// the viewer's own pick.
 const retrySwitch = (player: YouTubePlayer, id: string, showing: string) => {
   if (showing !== "" && sent && !sent.seen && now() - sent.at > SWITCH_RETRY_MS && sent.retries < SWITCH_RETRIES) {
     sent = { ...sent, at: now(), retries: sent.retries + 1 };
@@ -219,12 +227,14 @@ const isFresh = (state: PlayerState) => {
   return sent?.fresh === true;
 };
 
-// Scrubbed before it had played, while it waited to be pressed or was slow to
-// load: it plays from somewhere it was never sent. (A position YouTube ignores
-// leaves it at 0.) Not once a moment is asked for: that seek may have been lost.
+// The viewer scrubbed before the video had been seen playing: it is playing
+// from somewhere it was never sent. Being near 0 doesn't count, as that is
+// where YouTube starts when it ignores a position. Nor does a moment that was
+// asked for since: that seek may just have been lost.
 const scrubbedByViewer = (state: PlayerState, time: number) =>
   (!wantPlay || pending?.seconds === sent?.seconds) &&
-  // Having played, it buffers for a scrub, and says where to only the once.
+  // Once it has played, a scrub shows up as buffering, with the new position in
+  // a single report.
   (state === PlayerState.PLAYING || (state === PlayerState.BUFFERING && playedVideo.get() === videoId)) &&
   sentAgo() > UNSTARTED_MS &&
   Math.min(time, Math.abs(time - (sent?.seconds ?? 0))) > SCRUBBED_SECONDS;
@@ -259,7 +269,8 @@ const poll = () => {
     startingOver.set(null);
   }
 
-  // Told to play and not started, it is black: the picture stays (Player gives up on it).
+  // Unstarted when it was told to play means a black frame: keep our cover over
+  // the gap until it starts.
   if (state !== PlayerState.BUFFERING && (state !== PlayerState.UNSTARTED || (!wantPlay && sentAgo() > UNSTARTED_MS))) {
     videoOnScreen.set(videoId);
   }
@@ -281,8 +292,8 @@ const poll = () => {
     }
   }
 
-  // Not played yet: nothing has moved. Saving it regardless would write it
-  // back after another tab moved or cleared it (home sits like this).
+  // It hasn't played yet, so nothing has moved. Saving the position anyway
+  // would overwrite one that another tab has since changed or cleared.
   if (playedVideo.get() !== videoId) {
     return;
   }
@@ -346,7 +357,7 @@ const create = async () => {
 
   creatingIn = null;
 
-  // Given up on before, and not put back.
+  // The player was given up on earlier, and the host was never put back.
   if (!element.isConnected) {
     box?.replaceChildren(element);
   }
@@ -408,7 +419,8 @@ export const player = {
         goOn(id, fresh ? start.play : yt !== null);
       }
 
-      // Only now: whether one was on screen decides when to switch.
+      // Must come last: deciding when to switch depends on whether a video was
+      // on screen.
       videoOnScreen.set(null);
 
       void create();
