@@ -17,7 +17,7 @@ import { reducedMotion } from "@/lib/motion";
  * on every frame. Only the player, which nothing else depends on, does that.
  */
 
-// As in styles.css (::view-transition-group).
+// As in styles/player.css (::view-transition-group).
 const DURATION_MS = 480;
 const TIMING = { duration: DURATION_MS, easing: "cubic-bezier(0.22, 0.9, 0.28, 1)" };
 

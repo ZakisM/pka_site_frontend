@@ -1,0 +1,233 @@
+/* The panel beside the video (under it when stacked), its layers and its scrollbar. */
+
+@layer components {
+  .stage-panel {
+    position: relative;
+
+    @variant desktop {
+      position: absolute;
+      top: 4px;
+      right: 0;
+      width: var(--side);
+      height: var(--panel-h);
+    }
+
+    @variant mobile {
+      margin: 16px var(--pad) 0;
+    }
+  }
+
+  .stage[data-panel="browse"] .stage-panel {
+    @variant mobile {
+      margin: 0;
+    }
+  }
+
+  .panel-glass,
+  .panel-clip,
+  .panel-slide {
+    position: absolute;
+    inset: 0;
+  }
+
+  .panel-glass {
+    border-radius: 16px;
+    transform-origin: 100% 0;
+
+    @variant mobile {
+      border-radius: 18px;
+    }
+  }
+
+  .panel-clip {
+    overflow: hidden;
+    border-radius: 16px;
+
+    @variant mobile {
+      border-radius: 18px;
+    }
+  }
+
+  .panel-clip,
+  .panel-slide {
+    @variant mobile {
+      position: static;
+      overflow: visible;
+    }
+  }
+
+  .stage[data-panel="browse"] .panel-glass {
+    @variant mobile {
+      display: none;
+    }
+  }
+
+  .panel-tabs {
+    position: absolute;
+    inset: 8px 12px auto;
+    z-index: 6;
+    display: flex;
+    gap: 8px;
+    animation: pka-fade-in 0.3s 0.06s ease-out both;
+
+    &[data-gone] {
+      animation: pka-fade-out 0.1s linear both;
+
+      @variant mobile {
+        display: none;
+      }
+    }
+
+    @variant mobile {
+      position: sticky;
+      top: var(--under-video);
+      padding: 8px;
+      border-radius: 18px 18px 0 0;
+      background: var(--color-bg);
+      box-shadow: 0 1px 0 rgb(255 255 255 / 0.09);
+    }
+  }
+
+  .panel-tabs > fieldset > button {
+    flex: 1;
+  }
+
+  .stage[data-panel="results"] :is(.panel-layer, .panel-scroll:not(.panel-browse)) {
+    top: 56px;
+
+    @variant mobile {
+      top: auto;
+    }
+  }
+
+  /* The panel's contents, stacked on top of each other. stage/panelSwap animates
+     them, so never animate or transition one here: Safari then stops the scripted
+     animation, and the panel stays blank until the end. */
+  .panel-layer,
+  .panel-scroll {
+    position: absolute;
+    inset: 0;
+  }
+
+  .panel-layer {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Keep their usual width while hidden behind a wide list, so that they don't
+     wrap again each time it opens. */
+  .stage[data-wide] .panel-layer {
+    @variant desktop {
+      left: auto;
+      width: var(--rail);
+    }
+  }
+
+  .panel-scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+
+    /* Safari only. Its scroll anchoring doesn't work here, so search/farAway
+       does the job, and the two must not both run. */
+    @supports (font: -apple-system-body) {
+      overflow-anchor: none;
+    }
+  }
+
+  .panel-layer,
+  .panel-scroll {
+    @variant mobile {
+      position: relative;
+      inset: auto;
+      overflow: visible;
+    }
+  }
+
+  /* ui/Scrollbar. Drawn over the panel's edge, clear of where rows fade out. */
+  .scrollbar {
+    position: absolute;
+    inset: 12px 0 12px auto;
+    z-index: 4;
+    width: 12px;
+    pointer-events: none;
+
+    &[data-shown="false"] {
+      display: none;
+    }
+
+    @variant mobile {
+      display: none;
+    }
+  }
+
+  .stage[data-panel="results"] .panel-slide > .scrollbar:not(.scrollbar-browse) {
+    top: 60px;
+  }
+
+  /* Starts below the bar that sticks to the top of the list. */
+  .scrollbar-browse {
+    top: 74px;
+  }
+
+  .scrollbar-thumb {
+    transform-origin: 0 0;
+    width: 100%;
+    pointer-events: auto;
+    touch-action: none;
+
+    &::before {
+      position: absolute;
+      inset: 0 3px;
+      border-radius: 3px;
+      background: rgb(255 255 255 / 0.26);
+      content: "";
+      transition: background 0.15s;
+    }
+
+    &:is(:hover, [data-grabbed])::before {
+      background: rgb(255 255 255 / 0.55);
+    }
+  }
+
+  .panel-layer[data-shown="false"],
+  .panel-scroll[data-shown="false"] {
+    visibility: hidden;
+    opacity: 0;
+
+    @variant mobile {
+      display: none;
+    }
+  }
+
+  /* Stays visible while stage/panelSwap animates it away. Without its masks,
+     which are expensive to draw and not missed in that time. */
+  .stage [data-leaving] {
+    visibility: visible;
+    mask: none;
+
+    & .moments {
+      mask: none;
+    }
+  }
+
+  .panel-in {
+    animation: pka-fade-in 0.3s 0.06s ease-out both;
+  }
+
+  .panel-scroll.panel-in {
+    @variant desktop {
+      animation: none;
+    }
+  }
+
+  /* Fades rows out at the panel's edges rather than cutting them off. */
+  .panel-fade {
+    mask: linear-gradient(transparent, #000 24px, #000 calc(100% - 44px), transparent);
+
+    @variant mobile {
+      mask: none;
+      overflow: visible;
+    }
+  }
+}

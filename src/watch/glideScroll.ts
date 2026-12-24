@@ -7,8 +7,8 @@ const MS_PER_PX = 0.2;
 
 export const glideDuration = (distance: number) => Math.min(LONGEST_MS, SHORTEST_MS + Math.abs(distance) * MS_PER_PX);
 
-// Close to the `cubic-bezier` of the highlight in styles.css, so that on a long
-// move the highlight and the list travel together.
+// Close to the `cubic-bezier` of the highlight in styles/moments.css, so that on
+// a long move the highlight and the list travel together.
 const ease = (progress: number) => (progress < 0.5 ? 4 * progress ** 3 : 1 - (2 - 2 * progress) ** 3 / 2);
 
 // Any input from the reader stops the animation.

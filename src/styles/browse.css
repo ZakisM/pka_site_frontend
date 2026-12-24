@@ -1,0 +1,212 @@
+/* The episode list: the bar of years, and the wall of cards. */
+
+@layer components {
+  /* Holds hundreds of cards, so it is kept out of the work when another panel
+     changes. `contain` spares it the layout. Fixing the variables that the stage
+     changes per panel spares it the restyling, which inheriting them would cause. */
+  .panel-browse {
+    --side: 0px;
+    --video: 0px;
+    --panel-h: 0px;
+    --cols: 2;
+    --card-gap: 4px;
+    /* Three lines of title and one of facts. */
+    --words: 76px;
+
+    left: auto;
+    width: var(--browse);
+    height: var(--tall);
+    padding-inline: 14px;
+    contain: strict;
+    container: browse / inline-size;
+    mask: linear-gradient(#000 calc(100% - 44px), transparent);
+
+    @variant mobile {
+      --card-gap: 2px;
+
+      width: auto;
+      height: auto;
+      /* The cards' own inset makes up the rest of the margin. */
+      padding-inline: calc(var(--pad) - 8px);
+      contain: none;
+      mask: none;
+    }
+  }
+
+  .episode-card {
+    /* Not a utility class, which would override .episode-row hiding it. */
+    display: flex;
+    /* Keeps a card scrolled into view clear of the bar of years. */
+    scroll-margin-top: 112px;
+
+    @variant mobile {
+      scroll-margin-top: calc(var(--under-video) + 68px);
+    }
+  }
+
+  .episodes-bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 16px;
+    margin-inline: -14px;
+    padding: 12px 14px;
+    /* Solid, because a blur would be recalculated as cards scroll under it. */
+    background: #1c1d20;
+    border-radius: 16px 16px 0 0;
+    /* Redraws the panel's outline, which this covers, and adds a line below. */
+    box-shadow:
+      inset 1px 0 0 rgb(255 255 255 / 0.09),
+      inset -1px 0 0 rgb(255 255 255 / 0.09),
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      0 1px 0 rgb(255 255 255 / 0.09);
+
+    /* Too narrow for the years and the filter in one row. */
+    @container browse (max-width: 890px) {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    @variant mobile {
+      /* Only the years stay on screen; the filter scrolls with the page. */
+      display: contents;
+    }
+  }
+
+  /* The filter: three choices, in as little as 200px. */
+  .episodes-bar > fieldset {
+    max-width: 100%;
+
+    @container browse (max-width: 320px) {
+      & > button {
+        flex: 1 1 auto;
+        padding-inline: 3px;
+        font-size: 12px;
+      }
+    }
+
+    @variant mobile {
+      max-width: 420px;
+      margin: 14px 8px 0;
+    }
+  }
+
+  .year-bar {
+    min-width: 0;
+    max-width: 100%;
+
+    @variant mobile {
+      position: sticky;
+      top: var(--under-video);
+      z-index: 5;
+      max-width: none;
+      margin-inline: calc(8px - var(--pad));
+      padding-block: 8px;
+      background: var(--color-bg);
+      box-shadow: 0 1px 0 rgb(255 255 255 / 0.09);
+    }
+  }
+
+  .year-strip {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* Fades at the edge to show there are more. The padding lets the last year
+       scroll clear of the fade, and keeps them all sharp when they fit. */
+    padding-right: 44px;
+    mask: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
+
+    @variant mobile {
+      max-width: none;
+      padding-left: calc(var(--pad) - 8px);
+    }
+  }
+
+  /* The columns are counted here rather than by auto-fill, so that a card's
+     height is known without laying it out: most of them don't exist
+     (browse/useWindow). */
+  .episode-wall {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: var(--card-gap);
+    --rows: var(--rows-2);
+
+    /* Continue watching: one row, however many columns there are. The rest are
+       under Unfinished. */
+    &.episode-row > :nth-child(n + 3) {
+      display: none;
+    }
+
+    @container browse (max-width: 259.98px) {
+      --cols: 1;
+      --rows: var(--rows-1);
+    }
+
+    @container browse (min-width: 540px) {
+      --cols: 3;
+      --rows: var(--rows-3);
+
+      &.episode-row > :nth-child(3) {
+        display: flex;
+      }
+    }
+
+    @container browse (min-width: 760px) {
+      --cols: 4;
+      --rows: var(--rows-4);
+
+      &.episode-row > :nth-child(4) {
+        display: flex;
+      }
+    }
+
+    @container browse (min-width: 992px) {
+      --cols: 5;
+      --rows: var(--rows-5);
+
+      &.episode-row > :nth-child(5) {
+        display: flex;
+      }
+    }
+
+    @container browse (min-width: 1192px) {
+      --cols: 6;
+      --rows: var(--rows-6);
+
+      &.episode-row > :nth-child(6) {
+        display: flex;
+      }
+    }
+
+    @container browse (min-width: 1392px) {
+      --cols: 7;
+      --rows: var(--rows-7);
+
+      &.episode-row > :nth-child(7) {
+        display: flex;
+      }
+    }
+  }
+
+  /* As tall as a whole year, although only the cards near the screen exist
+     (browse/useWindow). That keeps the scrollbar, jumps to a year and saved
+     places right. */
+  .episode-wall-full {
+    /* Cards are added and removed without moving others: nothing to correct. */
+    overflow-anchor: none;
+    --card: calc((100cqw - var(--card-gap) * (var(--cols) - 1)) / var(--cols));
+    --row: calc((var(--card) - 16px) * 9 / 16 + 30px + var(--words));
+
+    align-content: start;
+    grid-auto-rows: var(--row);
+    height: calc(var(--rows) * (var(--row) + var(--card-gap)) - var(--card-gap));
+    padding-top: calc(var(--skipped) * (var(--row) + var(--card-gap)));
+  }
+
+  .episode-words {
+    height: var(--words);
+  }
+}

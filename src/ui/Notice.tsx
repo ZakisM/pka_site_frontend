@@ -8,7 +8,7 @@ import { useStore } from "@/lib/store";
 
 const buttonStyles = "press h-9 shrink-0 cursor-pointer rounded-[10px] px-3 font-medium";
 
-// The length of its fade-out (.notice in styles.css).
+// The length of its fade-out (.notice in styles/page.css).
 const LEAVES_MS = 180;
 
 /**

@@ -1,4 +1,4 @@
-// What shows while something loads. The rules live in styles.css.
+// What shows while something loads. The rules live in styles/loading.css.
 
 /** Beside a line of text. Over the video, YouTube has a ring of its own. */
 export const Spinner = ({ label }: { label: string }) => <output aria-label={label} className="spinner" />;

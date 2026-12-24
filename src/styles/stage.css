@@ -1,0 +1,245 @@
+/* The stage: the video, what is under it, and the lengths that everything on it follows. */
+
+@layer components {
+  .stage-box {
+    container-type: inline-size;
+    /* A closing list slides out past the edge (stage/panelSwap). Unclipped, it
+       would widen the page and so redraw all of it on every frame. */
+    overflow-x: clip;
+  }
+
+  /* Every length on the stage follows from which panel is showing. They change at
+     once, and stage/useStageMotion animates the change with transforms. Never
+     add transitions here: they would lay the page out again on every frame. */
+  .stage {
+    --in: min(100cqw - var(--pad) * 2, var(--video-max) + var(--rail) + var(--gap));
+    --side: var(--rail);
+    --video: calc(var(--in) - var(--gap) - var(--side));
+    --tall: calc(100dvh - var(--header-h) - 32px);
+    --panel-h: var(--tall);
+    /* The episode list's width, which it keeps while hidden. */
+    --browse: calc(var(--in) - var(--gap) - clamp(356px, 27cqw, 440px));
+
+    position: relative;
+    width: var(--in);
+    min-height: calc(100dvh - var(--header-h));
+    margin-inline: auto;
+    padding: 4px 0 28px;
+
+    @variant mobile {
+      --in: 100cqw;
+      --video: 100cqw;
+      /* As wide as the screen, but never more than half its height, so that a
+         nearly square foldable has room below the video. */
+      --video-h: max(200px, min(56.25cqw, 50dvh));
+      /* The bottom of the header and the video, which both stay on screen. */
+      --under-video: calc(var(--header-h) + var(--video-h));
+
+      width: auto;
+      min-height: 100dvh;
+      padding: 0;
+
+      @media (max-height: 479.98px) {
+        --under-video: 0px;
+      }
+    }
+  }
+
+  /* Search results beside the video, once one of them is playing. */
+  .stage[data-panel="results"] {
+    --side: min(max(var(--rail), min(540px, var(--in) * 0.42)), var(--in) - var(--gap) - 356px);
+  }
+
+  /* Leaves YouTube's player at least 356px, so it is never under 200px tall. */
+  .stage[data-wide] {
+    --side: var(--browse);
+  }
+
+  .stage-video,
+  .stage-bar {
+    width: var(--video);
+    transform-origin: 0 0;
+  }
+
+  .stage-video {
+    @variant mobile {
+      position: sticky;
+      top: var(--header-h);
+      z-index: 20;
+      background: var(--color-bg);
+
+      @media (max-height: 479.98px) {
+        position: relative;
+        top: 0;
+      }
+    }
+  }
+
+  /* Above the video's shadow, which would grey the title. */
+  .stage-bar,
+  .stage-related {
+    position: relative;
+    z-index: 1;
+  }
+
+  .stage-bar {
+    padding-top: 22px;
+  }
+
+  .episode-bar {
+    display: flex;
+    align-items: flex-start;
+    /* Where there isn't width for both, the controls go below the title. */
+    flex-wrap: wrap;
+    gap: 14px 24px;
+
+    @variant mobile {
+      align-items: center;
+      gap: 10px;
+    }
+  }
+
+  /* The copy of the old title that fades out (stage/barSwap). */
+  .episode-bar[data-was] {
+    position: absolute;
+    top: 22px;
+    left: 0;
+  }
+
+  .episode-title {
+    font-size: clamp(27px, 2.7vw, 42px);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+
+    @variant mobile {
+      /* A line to itself: the controls share the line of facts. */
+      flex: 0 0 100%;
+      font-size: 26px;
+    }
+  }
+
+  .episode-title[data-long] {
+    font-size: clamp(23px, 2vw, 32px);
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+
+    @variant mobile {
+      font-size: clamp(20px, 5.6vw, 26px);
+      line-height: 1.16;
+      text-wrap: pretty;
+    }
+  }
+
+  .stage[data-wide] .episode-title {
+    font-size: 20px;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+  }
+
+  .episode-controls {
+    display: flex;
+    flex-shrink: 0;
+    gap: 8px;
+    padding-top: 2px;
+
+    @variant mobile {
+      gap: 6px;
+      padding: 0;
+    }
+  }
+
+  .episode-words-and-facts {
+    @variant mobile {
+      display: contents;
+    }
+  }
+
+  .episode-facts {
+    @variant mobile {
+      flex: 1;
+      margin: 0;
+    }
+  }
+
+  .stage[data-wide] .episode-controls {
+    display: none;
+  }
+
+  /* As tall as the panel beside it. */
+  .stage[data-wide] .stage-bar {
+    display: flex;
+    flex-direction: column;
+    height: calc(var(--tall) - var(--video) * 9 / 16);
+  }
+
+  .stage .stage-bar {
+    @variant mobile {
+      width: auto;
+      padding: 18px var(--pad) 0;
+    }
+  }
+
+  .stage:not([data-panel="moments"]) .stage-bar {
+    @variant mobile {
+      display: none;
+    }
+  }
+
+  /* Every moment, under the video, ending level with the panel beside it. */
+  .timeline {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    margin-top: 20px;
+    border-radius: 16px;
+    /* After the row of other episodes, which it replaces, has faded out. */
+    animation-delay: 0.12s;
+
+    /* No room for a list under the video: a phone on its side. */
+    @media (max-height: 559.98px) {
+      display: none;
+    }
+  }
+
+  .stage-related {
+    width: calc(var(--video) + 20px);
+    margin: 26px -10px 0;
+
+    @variant mobile {
+      width: auto;
+      margin: 30px calc(var(--pad) - 10px) 0;
+    }
+  }
+
+  /* Hidden, except while stage/barSwap animates it away. */
+  .timeline[data-gone] {
+    position: absolute;
+    margin: 0;
+    visibility: hidden;
+    animation: none;
+  }
+
+  /* Keeps its old width, so nothing in it moves as it fades (stage/relatedRow). */
+  .stage-related[data-away] {
+    position: absolute;
+    top: 0;
+    width: calc(var(--in) - var(--gap) - var(--rail) + 20px);
+    margin-top: 0;
+    visibility: hidden;
+
+    @variant mobile {
+      display: none;
+    }
+  }
+
+  .stage[data-panel="results"] .stage-related {
+    @variant mobile {
+      display: none;
+    }
+  }
+}

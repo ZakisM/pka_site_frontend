@@ -32,7 +32,7 @@ const Words = ({ text, terms }: { text: string; terms: string[] }) => {
  * read aloud or selected twice.
  */
 export const PlayingPill = ({ pillRef, events, activeIndex, terms, hiddenWhenStacked }: PlayingPillProps) => (
-  <div ref={pillRef} aria-hidden className="pill playing-pill inset-x-3 top-0 mobile:inset-x-2">
+  <div ref={pillRef} aria-hidden className="playing-pill inset-x-3 top-0 mobile:inset-x-2">
     <div className="playing-rows">
       {events.map((event, index) => (
         <div

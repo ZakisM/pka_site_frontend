@@ -140,17 +140,17 @@ export const useFollowActive = (listRef: React.RefObject<HTMLDivElement | null>,
     stopRef.current?.();
 
     if (top === null) {
-      delete list.dataset.far;
+      delete list.dataset.gliding;
 
       return;
     }
 
     // To the next row, the highlight goes first and the list follows. Further
-    // than that they move together (.playing-pill in styles.css).
+    // than that they move together (.playing-pill in styles/moments.css).
     if (Math.abs(activeIndex - previous) === 1) {
-      delete list.dataset.far;
+      delete list.dataset.gliding;
     } else {
-      list.dataset.far = "";
+      list.dataset.gliding = "";
       list.style.setProperty("--glide", `${glideDuration(top - list.scrollTop)}ms`);
     }
 

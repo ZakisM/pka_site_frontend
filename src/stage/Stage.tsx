@@ -158,7 +158,7 @@ export const Stage = ({ episode, home, urlTimestamp }: StageProps) => {
     <>
       <Ambient videoId={videoId} fraction={started ? position / lengthSeconds : undefined} />
       <div className="stage-box">
-        <main ref={stageRef} className="stage" data-panel={shape}>
+        <main ref={stageRef} className="stage" data-panel={shape} data-wide={wide || undefined}>
           <div className="stage-video">
             <div className="stage-frame">
               <span aria-hidden className="stage-shadow" />

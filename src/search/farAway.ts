@@ -1,7 +1,7 @@
 import { isStacked, onLayoutFlip } from "@/lib/layout";
 
 // How long until the browser has remembered a group's size (.result-group in
-// styles.css).
+// styles/moments.css).
 const MEASURED_MS = 400;
 
 // How tall each episode's results were, kept for the session. Without it,
@@ -52,7 +52,7 @@ const sizes = new WeakMap<Element, ResizeObserverSize>();
  * remembered height, which may be from another panel width, and takes its real
  * height as it comes near; above the view, that would push the list. Other
  * browsers correct for it themselves. Safari claims to and doesn't, so it alone
- * turns `overflow-anchor` off (.panel-scroll in styles.css) and gets this.
+ * turns `overflow-anchor` off (.panel-scroll in styles/panel.css) and gets this.
  */
 const holdStill = new ResizeObserver((entries) => {
   const panel = entries[0]?.target.closest<HTMLElement>(".panel-scroll");

@@ -14,7 +14,7 @@ interface PillGroupProps<T extends string | number> {
 /**
  * Choices in a row, with a white pill that slides to the picked one. The pill's
  * two edges each move by transform alone (.pill-start and .pill-end in
- * styles.css), so it slides smoothly while the page is busy.
+ * styles/pills.css), so it slides smoothly while the page is busy.
  */
 export const PillGroup = <T extends string | number>({
   label,

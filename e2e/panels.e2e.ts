@@ -62,8 +62,8 @@ test("over an episode, the video plays on beside the results", async ({ page }) 
   await expect(page.locator("[data-hit]").first()).toBeVisible();
   await page.waitForTimeout(600);
   expect(await playback(page)).toEqual({ state: PLAYING, time: SOURCE.index * 300 });
-  // Beside it, not over it: whatever is in the middle and at the edges of the
-  // player is the player.
+  // The panel is beside the player, not over it: whatever is at the player's
+  // middle and edges belongs to the player.
   expect(
     await page.locator("[data-fake-player]").evaluate((element) => {
       const { left, top, width, height } = element.getBoundingClientRect();
@@ -88,7 +88,7 @@ test("the highlight sits on the playing moment, and follows it", async ({ page }
   const offBy = async () =>
     page.locator("aside").evaluate((aside) => {
       const row = aside.querySelector("[data-active]")?.getBoundingClientRect();
-      const pill = aside.querySelector(".pill")?.getBoundingClientRect();
+      const pill = aside.querySelector(".playing-pill")?.getBoundingClientRect();
 
       return row && pill ? Math.round(Math.abs(row.top - pill.top) + Math.abs(row.height - pill.height)) : -1;
     });

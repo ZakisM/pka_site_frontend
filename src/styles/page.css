@@ -1,0 +1,225 @@
+/* The page around the stage: its light, header, tabs, notices, and About. */
+
+@layer components {
+  .ambient {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+  }
+
+  .blur-layers canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 1.4s;
+  }
+
+  .blur-layers canvas[data-loaded] {
+    opacity: 1;
+  }
+
+  .app-header {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 480px) 1fr;
+    align-items: center;
+    gap: 20px;
+    height: var(--header-h);
+    /* The stage's own width, so their edges line up. */
+    max-width: calc(var(--video-max) + var(--rail) + var(--gap) + var(--pad) * 2);
+    margin-inline: auto;
+    padding-inline: var(--pad);
+
+    /* Leaves as much room on the left as the buttons on the right need, or
+       the search box would be off centre. */
+    @media (min-width: 1240px) {
+      grid-template-columns: 1fr minmax(0, min(480px, 100vw - 872px)) 1fr;
+    }
+
+    @media (max-width: 1239.98px) {
+      grid-template-columns: 1fr minmax(0, 340px) 1fr;
+      gap: 10px;
+    }
+
+    @media (max-height: 559.98px) {
+      gap: 14px;
+    }
+
+    @variant mobile {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 14px;
+      max-width: none;
+      /* Solid, because a blur would be recalculated on every frame of a scroll. */
+      background: var(--color-bg);
+
+      /* Too short to spare the room. */
+      @media (max-height: 479.98px) {
+        position: static;
+      }
+    }
+  }
+
+  .search-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 46px;
+    min-width: 0;
+    border-radius: 14px;
+    background: rgb(255 255 255 / 0.11);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.08),
+      inset 0 1px 0 rgb(255 255 255 / 0.12);
+    transition:
+      background 0.2s,
+      box-shadow 0.2s;
+
+    &:hover {
+      background: rgb(255 255 255 / 0.15);
+    }
+
+    &:focus-within {
+      background: rgb(255 255 255 / 0.18);
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
+    }
+
+    @variant mobile {
+      height: 44px;
+    }
+
+    @media (max-height: 559.98px) {
+      height: 40px;
+    }
+  }
+
+  .app-tabs {
+    position: fixed;
+    inset: auto 16px calc(12px + env(safe-area-inset-bottom)) 16px;
+    z-index: 40;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    max-width: 420px;
+    margin-inline: auto;
+    padding: 4px;
+    border-radius: 20px;
+    @apply floating;
+
+    @variant mobile {
+      display: grid;
+
+      @media (max-height: 479.98px) {
+        position: static;
+        margin: 24px auto;
+      }
+    }
+  }
+
+  /* Fades the page out behind the bar rather than cutting it off. */
+  .app-tabs::before {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: -1;
+    height: calc(104px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--color-bg) 62%);
+    content: "";
+    pointer-events: none;
+
+    @media (max-height: 479.98px) {
+      display: none;
+    }
+  }
+
+  .app-tabs::after {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: inherit;
+    box-shadow: inherit;
+    content: "";
+  }
+
+  /* Aligned with the header: three short sections, and a long one below. */
+  .about-page {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    max-width: calc(var(--video-max) + var(--rail) + var(--gap) + var(--pad) * 2);
+    margin-inline: auto;
+    padding: 12px var(--pad) 48px;
+
+    & > h1,
+    & > .about-stored {
+      grid-column: 1 / -1;
+    }
+
+    & > h1 {
+      margin-bottom: 8px;
+    }
+
+    & ul {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 40px;
+    }
+
+    @media (max-width: 899.98px) {
+      grid-template-columns: minmax(0, 1fr);
+
+      & ul {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @variant mobile {
+      padding-bottom: 120px;
+    }
+  }
+
+  /* At the bottom of the page, clear of the player and above the tabs. */
+  .notice {
+    position: fixed;
+    inset: auto 16px calc(20px + env(safe-area-inset-bottom)) 16px;
+    z-index: 45;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+
+    @variant mobile {
+      bottom: calc(86px + env(safe-area-inset-bottom));
+    }
+
+    /* On a phone held sideways the video reaches the bottom, and nothing may
+       cover the player: over the panel instead. */
+    @variant desktop {
+      @media (max-height: 559.98px) {
+        right: var(--pad);
+        left: auto;
+        width: var(--rail);
+      }
+    }
+  }
+
+  .notice[data-gone] {
+    opacity: 0;
+    transition: opacity 0.18s ease-out;
+  }
+
+  .notice-card {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 440px;
+    padding: 8px 8px 8px 16px;
+    border-radius: 16px;
+    @apply floating;
+    pointer-events: auto;
+  }
+}
