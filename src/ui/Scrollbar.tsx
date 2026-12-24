@@ -99,15 +99,24 @@ export const Scrollbar = ({ scrollRef, shown = true, className = "" }: Scrollbar
       delete thumb.dataset.grabbed;
       delete scroller.dataset.grabbed;
     };
-    // The thumb is beside what scrolls, not in it.
-    const wheel = ({ deltaY, deltaMode }: WheelEvent) => {
+    // The thumb is beside what scrolls, not in it. Ours alone: a browser that
+    // takes the wheel to the list by itself would move it twice as far.
+    const wheel = (event: WheelEvent) => {
+      const { deltaY, deltaMode, ctrlKey } = event;
+
+      // Zooming the page.
+      if (ctrlKey) {
+        return;
+      }
+
+      event.preventDefault();
       scroller.scrollTop += deltaY * (WHEEL_UNITS[deltaMode] ?? scroller.clientHeight);
     };
 
     watch();
     parts.observe(scroller, { childList: true });
     scroller.addEventListener("scroll", move, { passive: true });
-    thumb.addEventListener("wheel", wheel, { passive: true });
+    thumb.addEventListener("wheel", wheel, { passive: false });
     thumb.addEventListener("pointerdown", grab);
     thumb.addEventListener("pointermove", drag);
     thumb.addEventListener("lostpointercapture", drop);

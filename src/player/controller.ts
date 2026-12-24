@@ -31,8 +31,9 @@ export interface StartRequest {
 }
 
 const POLL_MS = 250;
-// As long as the player takes to fade out (.player-host in styles.css).
-const FADE_MS = 170;
+const FADE_CHECK_MS = 20;
+// Many times what it takes: a page in the background may never finish.
+const FADE_LIMIT_MS = 1500;
 const SWITCH_RETRY_MS = 3000;
 const SWITCH_RETRIES = 2;
 // A video that hasn't started by then is waiting to be pressed, and what the
@@ -82,8 +83,16 @@ const switchVideo = (player: YouTubePlayer, id: string, seconds: number) => {
 
 const switching: { timer?: ReturnType<typeof setTimeout> } = {};
 
+// Asked of the page rather than timed: a busy one starts the fade late.
+const fadedOut = () => {
+  const fading = document.querySelector(".player-host");
+
+  return !fading || Number(getComputedStyle(fading).opacity) === 0;
+};
+
 // YouTube clears the last video to black at once: only when it is out of sight.
 const switchOnceFaded = (id: string) => {
+  const asked = now();
   const change = () => {
     if (yt && videoId === id) {
       switchVideo(yt, id, pending?.seconds ?? positionOf(id));
@@ -95,7 +104,15 @@ const switchOnceFaded = (id: string) => {
   if (videoOnScreen.get() === null) {
     change();
   } else {
-    switching.timer = setTimeout(change, FADE_MS);
+    const check = () => {
+      if (fadedOut() || document.hidden || now() - asked > FADE_LIMIT_MS) {
+        change();
+      } else {
+        switching.timer = setTimeout(check, FADE_CHECK_MS);
+      }
+    };
+
+    check();
   }
 };
 

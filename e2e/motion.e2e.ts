@@ -34,6 +34,7 @@ test("the player stays out of sight until it has the picked episode", async ({ p
 });
 
 // YouTube clears the last video to black the moment it is told to load another.
+// A busy machine starts the fade late: it was cut off part-way, on a timer.
 test("the last video has faded out before the player is given the next", async ({ page }) => {
   await page.goto("/watch/30");
   await openEpisodes(page);
@@ -52,8 +53,12 @@ test("the last video has faded out before the player is given the next", async (
       };
     }
   });
+
+  const devtools = await page.context().newCDPSession(page);
+
+  await devtools.send("Emulation.setCPUThrottlingRate", { rate: 6 });
   await page.locator("a[href='/watch/29']").first().click();
-  await expect(page.locator("body")).toHaveAttribute("data-opacity", /^0(?:\.[01]\d*)?$/u);
+  await expect(page.locator("body")).toHaveAttribute("data-opacity", "0");
 });
 
 // Resized frame by frame, the video stutters: YouTube can't draw itself that
