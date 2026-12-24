@@ -33,6 +33,13 @@ export const formatShortDate = (unixSeconds: number) => {
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 };
 
+// Where the year is already on screen.
+export const formatDayMonth = (unixSeconds: number) => {
+  const date = new Date(unixSeconds * 1000);
+
+  return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+};
+
 // The episode number can be fractional for bonus episodes (280.5).
 export const formatEpisodeNumber = (episodeNumber: number) => Number(episodeNumber.toFixed(1));
 

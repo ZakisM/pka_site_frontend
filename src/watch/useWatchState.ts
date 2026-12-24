@@ -9,11 +9,12 @@ import { useMemo } from "react";
 // link starts at its moment again.
 const PAGE_LOAD = Date.now().toString(36);
 
-const parseTimestamp = (timestamp: unknown) => {
-  // A pasted link arrives as a string; anything unparseable is no timestamp.
+const parseTimestamp = (timestamp: unknown, lengthSeconds: number) => {
+  // A pasted link arrives as a string; anything unparseable, or past the end,
+  // is no timestamp.
   const parsed = Number(timestamp);
 
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+  return Number.isFinite(parsed) && parsed > 0 && parsed < lengthSeconds ? parsed : undefined;
 };
 
 /**
@@ -21,7 +22,11 @@ const parseTimestamp = (timestamp: unknown) => {
  * opened it (see lib/intents), or a shared link. The player acts on each
  * request once.
  */
-export const useStartRequest = (episodeNumber: number, urlTimestamp: unknown): StartRequest | undefined => {
+export const useStartRequest = (
+  episodeNumber: number,
+  lengthSeconds: number,
+  urlTimestamp: unknown,
+): StartRequest | undefined => {
   // The location runs ahead of the screen while the next episode loads, so
   // only a request for the episode on screen counts.
   const intent = useLocation({ select: (location) => location.state.playFrom });
@@ -30,7 +35,7 @@ export const useStartRequest = (episodeNumber: number, urlTimestamp: unknown): S
     return { id: intent.id, seconds: intent.seconds, play: true };
   }
 
-  const seconds = parseTimestamp(urlTimestamp);
+  const seconds = parseTimestamp(urlTimestamp, lengthSeconds);
 
   return seconds === undefined
     ? undefined

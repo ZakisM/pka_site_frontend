@@ -10,8 +10,13 @@ declare global {
         pauseVideo: () => void;
         getPlayerState: () => number;
         getCurrentTime: () => number;
+        loadVideoById: (id: string, seconds: number) => void;
       }
     | undefined;
+  // YouTube's script came, but its player never says it is ready.
+  var playerHeld: boolean | undefined;
+  // What a test noted down as it happened.
+  var noted: number[] | undefined;
 }
 
 /**
@@ -23,6 +28,7 @@ const installFakeYouTube = () => {
   const CUED = 5;
   const PLAYING = 1;
   const PAUSED = 2;
+  const BUFFERING = 3;
 
   interface Events {
     onReady?: (event: { target: unknown; data: number }) => void;
@@ -43,10 +49,22 @@ const installFakeYouTube = () => {
       this.time = options.playerVars.start;
       this.state = options.playerVars.autoplay ? PLAYING : CUED;
       this.events = options.events;
-      host.dataset.fakePlayer = "true";
-      // For tests to move playback the way YouTube's own controls would.
-      Object.assign(globalThis, { fakePlayer: this });
-      setTimeout(() => this.events.onReady?.({ target: this, data: this.state }), 0);
+
+      // In place of the host, as YouTube's iframe is.
+      const frame = document.createElement("div");
+
+      frame.className = host.className;
+      frame.dataset.fakePlayer = "true";
+      host.replaceWith(frame);
+
+      if (globalThis.playerHeld !== true) {
+        setTimeout(() => {
+          this.events.onReady?.({ target: this, data: this.state });
+          // For tests to move playback the way YouTube's own controls would,
+          // which are not there to be pressed any sooner.
+          Object.assign(globalThis, { fakePlayer: this });
+        }, 0);
+      }
     }
 
     // As if the viewer dragged YouTube's scrubber and playback carried on.
@@ -61,10 +79,17 @@ const installFakeYouTube = () => {
       this.change(CUED);
     }
 
+    // Reported as YouTube does: the new video's id at once, but still "playing"
+    // from the last one, until it starts to load.
     public loadVideoById(videoId: string, seconds = 0) {
       this.videoId = videoId;
       this.time = seconds;
-      this.change(PLAYING);
+      setTimeout(() => this.change(BUFFERING), 20);
+      setTimeout(() => {
+        if (this.videoId === videoId && this.state === BUFFERING) {
+          this.change(PLAYING);
+        }
+      }, 60);
     }
 
     public playVideo() {
@@ -189,3 +214,40 @@ export const playingMoment = async (page: Page) =>
 
 export { expect } from "@playwright/test";
 export { COLD_OPEN, SOURCE, TARGET, clock, timestampOf, videoIdOf, yearOf } from "./archive";
+
+export const searchBox = (page: Page) => page.getByRole("textbox", { name: "Search every episode and moment" });
+
+// The episode list's cards.
+// The years' own, not Continue watching's.
+export const cardsOf = (page: Page) =>
+  page
+    .getByRole("region", { name: "All episodes" })
+    .locator("section:not([aria-label='Continue watching'], [hidden]) a[href^='/watch/']:not([hidden])");
+
+/** How many episodes the list has, whether or not their cards are near enough to the screen to be there. */
+export const expectListed = async (page: Page, count: number) => {
+  await expect
+    .poll(async () =>
+      page
+        .getByRole("region", { name: "All episodes" })
+        .locator("[data-wall]")
+        .evaluateAll((walls) =>
+          walls.reduce((sum, wall) => sum + Number(getComputedStyle(wall).getPropertyValue("--count")), 0),
+        ),
+    )
+    .toBe(count);
+};
+
+export const continueCards = (page: Page) =>
+  page.getByRole("region", { name: "Continue watching" }).locator("a").filter({ visible: true });
+
+export const openEpisodes = async (page: Page) => {
+  const button = page.getByRole("button", { name: "All episodes" });
+
+  // A first visit starts there.
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+  if ((await button.getAttribute("aria-pressed")) === "false") {
+    await button.click();
+  }
+};

@@ -58,7 +58,7 @@ test("a moment in another episode opens with that moment in view", async ({ page
 
   const related = page.locator("section", { has: page.getByRole("heading", { name: "In other episodes" }) });
 
-  await related.getByRole("button", { name: new RegExp(TARGET.description, "u") }).click();
+  await related.getByRole("link", { name: new RegExp(TARGET.description, "u") }).click();
 
   await expect(page).toHaveURL(`/watch/${TARGET.episode}`);
   await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(TARGET.index), inView: true });
@@ -67,24 +67,6 @@ test("a moment in another episode opens with that moment in view", async ({ page
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/watch/${SOURCE.episode}`, "u"));
   await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(SOURCE.index), inView: true });
-});
-
-test("clearing the filter brings the playing moment back into view", async ({ page }) => {
-  await page.goto(`/watch/${TARGET.episode}?timestamp=${timestampOf(TARGET.index)}`);
-  await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(TARGET.index), inView: true });
-
-  const filter = page.getByRole("textbox", { name: "Filter moments" });
-  const rows = page.locator("aside [data-index]");
-
-  await filter.fill("garage");
-  await expect(rows).not.toHaveCount(40);
-  await expect(rows.first()).toContainText("garage");
-
-  await page.getByRole("button", { name: "Clear filter" }).click();
-  await expect(rows).toHaveCount(40);
-  // The button goes with the text: focus goes back to the box, not the page.
-  await expect(filter).toBeFocused();
-  await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(TARGET.index), inView: true });
 });
 
 test("clicking a moment plays from it", async ({ page }) => {
@@ -139,7 +121,9 @@ test("a moment opened from search is played once: a reload or Back resumes inste
   await page.goto("/");
   await page.getByRole("textbox", { name: "Search every episode and moment" }).fill("hellraiser");
   await page.locator("[data-hit]", { hasText: TARGET.description }).click();
-  await expect(page).toHaveURL(`/watch/${TARGET.episode}`);
+  await expect(page).toHaveURL(`/watch/${TARGET.episode}?q=hellraiser`);
+  await expect.poll(async () => playback(page)).toEqual({ state: 1, time: timestampOf(TARGET.index) });
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(TARGET.index), inView: true });
 
   // The viewer moves on to another moment, and the position is saved.
@@ -176,7 +160,7 @@ test("the header's random moment opens its episode at that moment", async ({ pag
 
 // A moment counted as reached only once the player was seen playing there, so
 // pausing first left the request open: the controller went on seeking back to
-// it, and closing search resumed a video the viewer had paused.
+// it, and set a video the viewer had paused going again.
 test("a moment the viewer pauses on at once stays paused through a search", async ({ page }) => {
   await page.goto(`/watch/${TARGET.episode}`);
   await expect(page.locator("aside [data-index='5']")).toBeVisible();
@@ -235,13 +219,13 @@ test.describe("without YouTube's script", () => {
 test("copying a moment's link is announced", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(`/watch/${TARGET.episode}`);
-  await page.getByRole("button", { name: /^Copy a link to/u }).click();
+  await page.getByRole("button", { name: /^Copy link to/u }).click();
 
-  await expect(page.getByRole("status")).toHaveText("Link copied");
+  await expect(page.getByRole("status").filter({ hasText: "Link copied" })).toHaveCount(1);
 });
 
 // The first moment was marked as playing from 0:00, however late it started:
-// highlighted, counting down from longer than it lasts, its related moments shown.
+// highlighted, its related moments shown.
 test("nothing is marked as playing before the first moment starts", async ({ page }) => {
   const held = Promise.withResolvers<boolean>();
 
@@ -252,31 +236,23 @@ test("nothing is marked as playing before the first moment starts", async ({ pag
   await page.goto(`/watch/${COLD_OPEN.episode}`);
 
   const first = page.locator("aside [data-index='0']");
-  const more = page.getByRole("heading", { name: "More episodes" });
   const related = page.getByRole("heading", { name: "In other episodes" });
 
-  await expect(more).toBeVisible();
+  await expect(first).toBeVisible();
   expect(await playingMoment(page)).toEqual({ time: null, inView: false });
-  await expect(first).toContainText("5m");
-  await expect(first).not.toContainText("left");
+  await expect(related).toHaveCount(0);
 
-  // It starts: marked, counting down, and the episodes below stay until its
-  // related moments have loaded.
+  // It starts: marked, and its related moments follow once they have loaded.
   await first.click();
   await expect.poll(async () => playingMoment(page)).toEqual({ time: "01:30", inView: true });
-  await expect(first).toContainText("5m left");
-  await page.waitForTimeout(300);
-  await expect(more).toBeVisible();
   held.resolve(true);
   await expect(related).toBeVisible();
 
   // Scrubbed back to the start, nothing is playing again.
-  await expect
-    .poll(async () => {
-      await page.evaluate(() => globalThis.fakePlayer?.scrubTo(0));
-
-      return playingMoment(page);
-    })
-    .toEqual({ time: null, inView: false });
-  await expect(more).toBeVisible();
+  // Once, after the player has been seen at the moment: until then, being
+  // somewhere else is taken for a seek that was lost.
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => globalThis.fakePlayer?.scrubTo(0));
+  await expect.poll(async () => playingMoment(page)).toEqual({ time: null, inView: false });
+  await expect(related).toHaveCount(0);
 });

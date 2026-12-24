@@ -24,13 +24,13 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
-      testIgnore: "**/mobile.e2e.ts",
+      testIgnore: "**/mobile*.e2e.ts",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },
     {
       // Chromium, like desktop, so local runs and CI see the same browser.
       name: "phone",
-      testMatch: "**/mobile.e2e.ts",
+      testMatch: "**/mobile*.e2e.ts",
       use: { ...devices["Pixel 7"] },
     },
   ],

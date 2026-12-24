@@ -67,7 +67,7 @@ const momentsOf = (episode: number) =>
     uploadDate: uploadDateOf(episode),
   }));
 
-const summaryOf = (episode: number) => ({
+export const summaryOf = (episode: number) => ({
   episodeNumber: episode,
   uploadDate: uploadDateOf(episode),
   title: `The one with guest number ${episode}`,
@@ -94,7 +94,7 @@ const GROUPS_PER_PAGE = 12;
 // Every word must appear, in any case: the backend's rule.
 const matches = (text: string, words: string[]) => words.every((word) => text.toLowerCase().includes(word));
 
-const searchPage = (query: string, sort: string, page: number) => {
+export const searchPage = (query: string, sort: string, page: number) => {
   const words = query.toLowerCase().split(/\s+/u).filter(Boolean);
   const groups = NUMBERS.map((episode) => {
     const hits = momentsOf(episode)

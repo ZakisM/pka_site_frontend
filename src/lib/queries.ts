@@ -5,11 +5,17 @@ import type { SearchSort } from "./api";
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      // Asked even when the browser thinks it is offline, to fail rather than
+      // wait without a word; and again when it is back.
+      networkMode: "always",
+      refetchOnReconnect: true,
       staleTime: 60 * 1000,
       // React Query's three retries, for loaders too (queryClient.query
       // doesn't retry unless told to), but not for a 4xx: that is the
       // answer, and retrying only delays "That episode isn't in the index".
-      retry: (failures, error) => failures < 3 && !(error instanceof HTTPError && error.response.status < 500),
+      // Nor offline: that is known at once, and said at once.
+      retry: (failures, error) =>
+        failures < 3 && navigator.onLine && !(error instanceof HTTPError && error.response.status < 500),
     },
   },
 });
@@ -33,8 +39,46 @@ export const randomEventQuery = queryOptions({
   ...unkept,
 });
 
-// Every episode, newest first: the home grid, prev/next on the watch page and
-// continue watching all read this one list.
+/**
+ * An alias ("latest", "random") as the number of a real episode, whose data is
+ * then cached under that number. Asked through React Query for its retries,
+ * but an alias's answer is never kept: "random" would be the same every time.
+ */
+export const resolveEpisode = async (client: QueryClient, episodeId: string, alias: boolean) => {
+  const episode = await client.query({
+    ...episodeQuery(episodeId),
+    ...(alias ? unkept : { staleTime: "static" }),
+  });
+  const resolved = String(episode.episode.number);
+
+  if (resolved !== episodeId) {
+    client.setQueryData(episodeKey(resolved), episode);
+  }
+
+  return resolved;
+};
+
+export interface Resolved {
+  episodeId: string;
+  // Where the moment picked starts, if it was a moment.
+  timestamp?: number;
+}
+
+/** What a random link picked: another every time. */
+export const resolveRandom = async (client: QueryClient, kind: "random" | "random-event"): Promise<Resolved> => {
+  if (kind === "random") {
+    return { episodeId: await resolveEpisode(client, kind, true) };
+  }
+
+  const event = await client.query(randomEventQuery);
+
+  return {
+    episodeId: await resolveEpisode(client, String(event.episodeNumber), false),
+    timestamp: event.timestamp,
+  };
+};
+
+// Every episode, newest first: what the episode list shows.
 export const allEpisodesQuery = queryOptions({
   queryKey: ["episodes", "all"],
   queryFn: async ({ signal }) => fetchEpisodes(signal),

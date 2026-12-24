@@ -1,17 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-
-// Trails a fast-changing value so effects downstream fire once it settles.
-export const useDebounced = <T>(value: T, delayMs: number) => {
-  const [debounced, setDebounced] = useState(value);
-
-  useEffect(() => {
-    const timerId = setTimeout(() => setDebounced(value), delayMs);
-
-    return () => clearTimeout(timerId);
-  }, [value, delayMs]);
-
-  return debounced;
-};
+import { useEffect, useRef } from "react";
+import { isStacked } from "./layout";
 
 /**
  * A ref for an element at the end of a list; `onReach` runs whenever it comes
@@ -23,8 +11,8 @@ interface SentinelOptions {
   onReach: () => void;
   enabled: boolean;
   generation: number;
-  // The scrolling element, when the list scrolls inside one rather than the
-  // page; the look-ahead margin only applies to the observer's root.
+  // The panel the list scrolls in, unless stacked, when the page does; the
+  // look-ahead margin only applies to the observer's root.
   scrollRoot?: React.RefObject<HTMLElement | null>;
 }
 
@@ -44,7 +32,7 @@ export const useSentinel = ({ onReach, enabled, generation, scrollRoot }: Sentin
           onReach();
         }
       },
-      { root: scrollRoot?.current ?? null, rootMargin: "1200px 0px" },
+      { root: isStacked() ? null : (scrollRoot?.current ?? null), rootMargin: "1200px 0px" },
     );
 
     observer.observe(sentinel);
@@ -55,37 +43,4 @@ export const useSentinel = ({ onReach, enabled, generation, scrollRoot }: Sentin
   }, [onReach, enabled, generation, scrollRoot]);
 
   return sentinelRef;
-};
-
-// How far each list had been revealed, so coming back to it (Back from an
-// episode) renders enough of it for the scroll position to be restored.
-const revealed = new Map<string, number>();
-
-/**
- * How many of `total` already-loaded items to render, growing by `page` as
- * the end of the list nears. `listKey` names the list: a new one starts from
- * the first page, one seen before resumes where it was.
- */
-export const useRevealMore = (total: number, page: number, listKey: string) => {
-  const [count, setCount] = useState(() => revealed.get(listKey) ?? page);
-  const [key, setKey] = useState(listKey);
-
-  // Switch lists during render rather than in an effect, so the first frame
-  // of the new list is already the right length.
-  if (key !== listKey) {
-    setKey(listKey);
-    setCount(revealed.get(listKey) ?? page);
-  }
-
-  useEffect(() => {
-    revealed.set(listKey, count);
-  }, [listKey, count]);
-
-  const sentinelRef = useSentinel({
-    onReach: () => setCount((current) => Math.min(total, current + page)),
-    enabled: count < total,
-    generation: count,
-  });
-
-  return { count: Math.min(count, total), hasMore: count < total, sentinelRef };
 };

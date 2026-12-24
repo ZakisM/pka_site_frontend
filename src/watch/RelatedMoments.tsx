@@ -1,73 +1,98 @@
-import { formatEpisodeNumber, formatShortDate, formatTimestamp } from "@/lib/time";
-import type { PkaEvent } from "@/lib/api";
+import type { EpisodeSummary, PkaEvent } from "@/lib/api";
+import { allEpisodesQuery, relatedQuery } from "@/lib/queries";
+import { formatDuration, formatEpisodeNumber, formatShortDate, formatTimestamp } from "@/lib/time";
+import { Link } from "@tanstack/react-router";
 import { Thumbnail } from "@/ui/Thumbnail";
+import { displayTitle } from "@/lib/titles";
 import { playFrom } from "@/lib/intents";
-import { relatedQuery } from "@/lib/queries";
-import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+
+// Fills the rows whether there are two across or three.
+const COUNT = 6;
+
+interface Suggestion {
+  episode: EpisodeSummary;
+  // The moment in it, or the episode as a whole.
+  moment?: { timestamp: number; description: string };
+}
+
+const around = (episodes: EpisodeSummary[], episodeNumber: number) => {
+  const index = episodes.findIndex((episode) => episode.episodeNumber === episodeNumber);
+
+  return episodes
+    .map((episode, at) => ({ episode, distance: Math.abs(at - index) }))
+    .filter(({ distance }) => distance > 0)
+    .toSorted((a, b) => a.distance - b.distance)
+    .map(({ episode }) => episode);
+};
+
+const SuggestionLink = ({ episode, moment }: Suggestion) => (
+  <Link
+    to="/watch/$episodeId"
+    params={{ episodeId: String(formatEpisodeNumber(episode.episodeNumber)) }}
+    state={() => playFrom(episode.episodeNumber, moment?.timestamp)}
+    className="press grid grid-cols-[124px_1fr] items-center gap-3.5 rounded-[14px] p-2.5 hover:bg-white/11"
+  >
+    <Thumbnail episodeNumber={episode.episodeNumber} videoId={episode.videoId} />
+    <span className="min-w-0">
+      <span className="line-clamp-2 text-[15px]/[1.3] font-medium">
+        {moment?.description ?? displayTitle(episode.title)}
+      </span>
+      <span className="mt-1 flex gap-2.5 text-[13.5px] text-secondary tabular-nums">
+        <span className="truncate">{moment ? displayTitle(episode.title) : formatShortDate(episode.uploadDate)}</span>
+        <span className="ml-auto shrink-0">
+          {moment ? formatTimestamp(moment.timestamp) : formatDuration(episode.lengthSeconds)}
+        </span>
+      </span>
+    </span>
+  </Link>
+);
 
 interface RelatedMomentsProps {
   episodeNumber: number;
   // The moment now playing, if one is.
   moment: PkaEvent | undefined;
-  // Shown instead when nothing elsewhere is close enough to be worth showing.
-  fallback: React.JSX.Element;
+  // Out of sight, for a panel that needs its place.
+  away: boolean;
 }
 
 /**
- * The moment now playing, everywhere else it came up: other episodes' moments
- * about the same subject, each opening that episode at that point.
+ * What to watch from here: the moment now playing, wherever else it came up,
+ * and then the episodes around this one, so there are always as many.
  */
-export const RelatedMoments = ({ episodeNumber, moment, fallback }: RelatedMomentsProps) => {
-  const navigate = useNavigate();
-  const { data: related, isPending } = useQuery(relatedQuery(episodeNumber, moment?.timestamp));
+export const RelatedMoments = ({ episodeNumber, moment, away }: RelatedMomentsProps) => {
+  const { data: related = [] } = useQuery(relatedQuery(episodeNumber, moment?.timestamp));
+  const { data: episodes = [] } = useQuery(allEpisodesQuery);
+  const listed = new Set(related.map((item) => item.episode.episodeNumber));
+  const suggestions: Suggestion[] = [
+    ...related.map((item) => ({ episode: item.episode, moment: item })),
+    ...around(episodes, episodeNumber)
+      .filter((episode) => !listed.has(episode.episodeNumber))
+      .slice(0, Math.max(0, COUNT - related.length))
+      .map((episode) => ({ episode })),
+  ];
 
-  if (isPending) {
+  if (suggestions.length === 0) {
     return null;
   }
 
-  if (!related || related.length === 0) {
-    return fallback;
-  }
-
-  const play = (target: number, seconds: number) => {
-    void navigate({
-      to: "/watch/$episodeId",
-      params: { episodeId: String(formatEpisodeNumber(target)) },
-      state: playFrom(target, seconds),
-    });
-  };
-
   return (
-    <section className="@container mobile:px-4">
-      <h2 className="mb-4 text-[15px] font-semibold">In other episodes</h2>
+    <section data-away={away || undefined} inert={away} className="stage-related @container">
+      <h2 className="mb-2 px-2.5 text-[20px] font-semibold tracking-[-0.03em]">
+        {related.length > 0 ? "In other episodes" : "More episodes"}
+      </h2>
       {/* Keyed by what it shows, so the list fades as playback moves on to
-          A moment with different matches, instead of snapping. */}
+          a moment with different matches, instead of snapping. */}
       <div
-        key={related.map((item) => `${item.episode.episodeNumber}-${item.timestamp}`).join("|")}
-        className="grid animate-fade-in gap-x-6 gap-y-4 @[720px]:grid-cols-2"
+        key={suggestions.map((item) => `${item.episode.episodeNumber}-${item.moment?.timestamp ?? ""}`).join("|")}
+        className="grid animate-fade-in gap-1 @min-[600px]:grid-cols-2 @min-[1080px]:grid-cols-3"
       >
-        {related.map((item) => (
-          <button
-            key={`${item.episode.episodeNumber}-${item.timestamp}`}
-            type="button"
-            className="group grid cursor-pointer grid-cols-[148px_1fr] items-start gap-3.5 text-left"
-            onClick={() => play(item.episode.episodeNumber, item.timestamp)}
-          >
-            <Thumbnail episodeNumber={item.episode.episodeNumber} videoId={item.episode.videoId} />
-            <span className="min-w-0">
-              <span className="flex items-baseline gap-2 text-[12px] tabular-nums text-muted">
-                <span className="text-[13px] font-bold text-ink">
-                  {formatEpisodeNumber(item.episode.episodeNumber)}
-                </span>
-                <span className="font-medium text-primary">{formatTimestamp(item.timestamp)}</span>
-                {formatShortDate(item.episode.uploadDate)}
-              </span>
-              <span className="mt-1 line-clamp-3 block text-[14px]/[1.4] text-secondary group-hover:text-ink">
-                {item.description}
-              </span>
-            </span>
-          </button>
+        {suggestions.map((item) => (
+          <SuggestionLink
+            key={`${item.episode.episodeNumber}-${item.moment?.timestamp ?? ""}`}
+            episode={item.episode}
+            moment={item.moment}
+          />
         ))}
       </div>
     </section>

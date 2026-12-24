@@ -4,20 +4,23 @@
 
 The React + Vite app lives under `src`, organised by feature rather than by file type:
 
-| Folder    | Holds                                                                                         |
-| --------- | --------------------------------------------------------------------------------------------- |
-| `routes/` | TanStack Router route files; `routeTree.gen.ts` is generated — never edit it                  |
-| `player/` | The YouTube iframe, owned by `controller`; `watchHistory` keeps positions and recent episodes |
-| `home/`   | The home page — continue watching and the archive grid, filterable by year                    |
-| `watch/`  | The watch screen — player, episode bar, moments rail                                          |
-| `search/` | The header search field and the results page drawn over any page via `?q=`                    |
-| `about/`  | About & privacy: what the site stores, and the notices YouTube's API terms require            |
-| `ui/`     | Shared presentation: header, wordmark, thumbnail, highlight, loaders, error page              |
-| `lib/`    | Non-visual shared code: API client, query options, formatters, small hooks                    |
+| Folder    | Holds                                                                                                     |
+| --------- | --------------------------------------------------------------------------------------------------------- |
+| `routes/` | TanStack Router route files; `routeTree.gen.ts` is generated — never edit it                              |
+| `player/` | The YouTube iframe, owned by `controller`; `watchHistory` keeps positions and recent episodes             |
+| `stage/`  | The one screen: the video, the panel beside it, and the light the video throws on the page                |
+| `watch/`  | An episode's moments, its title and controls, and the same talk in other episodes                         |
+| `search/` | The header search field and its panel: results for `?q=`                                                  |
+| `browse/` | What to continue watching, then every episode by year (`?browse=true` over an episode; `/` always has it) |
+| `about/`  | About & privacy: what the site stores, and the notices YouTube's API terms require                        |
+| `ui/`     | Shared presentation: header, wordmark, thumbnail, highlight, loaders, error page                          |
+| `lib/`    | Non-visual shared code: API client, query options, formatters, small hooks                                |
 
-Search is a root search param, not a route: results render over whichever page is open while that page stays mounted but hidden, so the player keeps its iframe and home keeps its scroll. Never turn search into a route of its own.
+Home and `/watch/$episodeId` share one layout route, `_stage`, which keeps one player mounted while everything around it changes: taking the iframe out of the page ends the video. Search and the episode list are root search params (`lib/panels`), not routes: they change what the panel beside the video shows, and the video plays on. Results have the width while they are looked through; playing one leaves them open, moved over beside the video (`useStageShape`) with the episode's own moments on a second tab. While a list has the panel, the whole timeline is under the video (`watch/Timeline`), and the list opens out of the moments and shrinks back into them (`stage/panelSwap`): animate only transform and opacity there, or it leaves the graphics card. Nothing animated from a script there may have a CSS transition or animation of its own: Safari stops ours, and the panel stays blank (`e2e/safari.e2e.ts`). Only the episode cards near the screen exist (`browse/useWindow`); every row is the same height, so find one by its place (`lib/wall`), not by its element. Never turn either into a route of its own, and never cover, pause or remount the video for one.
 
-Only `player/controller` touches the YouTube player: ask it (`request`, `seek`), never hold the iframe or trust a command to have landed. A navigation that asks the watch page for something — start at a moment, filter the moments — carries it in that history entry's state via `lib/intents`, scoped to its episode and acted on once. Never route such a request through global state: it outlives a cancelled navigation and fires on the next visit.
+Only `player/controller` touches the YouTube player: ask it (`request`, `seek`), never hold the iframe or trust a command to have landed. A navigation that asks the watch page for something — start at a moment — carries it in that history entry's state via `lib/intents`, scoped to its episode and acted on once. Never route such a request through global state: it outlives a cancelled navigation and fires on the next visit.
+
+Assume the connection is slow, or gone. Nothing animates until what it is about has arrived (`lib/opening` fetches a picked episode first; the player is then transparent, the episode's colours and a pulse of light behind it, and fades in once it has the video), and something that fails leaves the video playing under a `ui/Notice` that retries when `lib/connection` says it is back.
 
 Feature folders own their own state and hooks; anything imported by two features belongs in `lib/` or `ui/`. Static assets live in `public/`, production bundles in `dist/`.
 
@@ -41,12 +44,14 @@ TypeScript with strict typing and 2-space indentation. Components and hooks use 
 
 ### Design system
 
-Tokens live in `@theme` in `src/styles.css`. Two rules bite often:
+Tokens live in `@theme` in `src/styles.css`, and so do the stage's measurements: every length follows from which panel is showing (`.stage[data-panel]`). The page is near black, lit by the current video's picture; surfaces are sheets of white at low opacity (`glass`), and solid white marks only what is playing or picked. YouTube's terms allow nothing over the player, and no player under 200px either way.
+
+The logo is `ui/Wordmark`; `public/favicon.svg` and the PNG icons are the same mark, so change them together. Two rules bite often:
 
 - **Leading:** `body` sets `line-height: normal`. Use arbitrary sizes (`text-[14px]`) which inherit it, not `text-sm`/`text-xs`, which pair their own leading.
 - **Box sizing:** Tailwind boxes are border-box, so a "56px cell plus a hairline" is `h-[57px]`.
 
-Breakpoints are the custom `desktop:`/`mobile:` variants, not Tailwind's widths: the two-column UI needs width _and_ height, so a tablet or unfolded foldable gets it while a landscape phone does not.
+Breakpoints are the custom `desktop:`/`mobile:` variants, not Tailwind's widths: the panel sits beside the video wherever there is width _and_ height for both, so laptops, tablets and phones on their side, and an unfolded foldable all get it; phones and tablets held upright get the stacked layout, with the video across the top. Beside, panels scroll on their own; stacked, the page does. JavaScript that cares asks `lib/layout`, which repeats the variants' media query: change the two together. Icons go without a label only when everyone knows them (search, close, copy link) or there is no room, and keep an accessible name.
 
 ### Lint
 

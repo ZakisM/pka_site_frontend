@@ -9,13 +9,13 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as StageRouteImport } from './routes/_stage'
 import { Route as AboutRouteImport } from './routes/about'
-import { Route as WatchEpisodeIdRouteImport } from './routes/watch.$episodeId'
+import { Route as StageIndexRouteImport } from './routes/_stage.index'
+import { Route as StageWatchEpisodeIdRouteImport } from './routes/_stage.watch.$episodeId'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const StageRoute = StageRouteImport.update({
+  id: '/_stage',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AboutRoute = AboutRouteImport.update({
@@ -23,49 +23,55 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WatchEpisodeIdRoute = WatchEpisodeIdRouteImport.update({
+const StageIndexRoute = StageIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StageRoute,
+} as any)
+const StageWatchEpisodeIdRoute = StageWatchEpisodeIdRouteImport.update({
   id: '/watch/$episodeId',
   path: '/watch/$episodeId',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => StageRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof StageIndexRoute
   '/about': typeof AboutRoute
-  '/watch/$episodeId': typeof WatchEpisodeIdRoute
+  '/watch/$episodeId': typeof StageWatchEpisodeIdRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/watch/$episodeId': typeof WatchEpisodeIdRoute
+  '/': typeof StageIndexRoute
+  '/watch/$episodeId': typeof StageWatchEpisodeIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_stage': typeof StageRouteWithChildren
   '/about': typeof AboutRoute
-  '/watch/$episodeId': typeof WatchEpisodeIdRoute
+  '/_stage/': typeof StageIndexRoute
+  '/_stage/watch/$episodeId': typeof StageWatchEpisodeIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths: '/' | '/about' | '/watch/$episodeId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/watch/$episodeId'
-  id: '__root__' | '/' | '/about' | '/watch/$episodeId'
+  to: '/about' | '/' | '/watch/$episodeId'
+  id:
+    '__root__' | '/_stage' | '/about' | '/_stage/' | '/_stage/watch/$episodeId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  StageRoute: typeof StageRouteWithChildren
   AboutRoute: typeof AboutRoute
-  WatchEpisodeIdRoute: typeof WatchEpisodeIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_stage': {
+      id: '/_stage'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof StageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about': {
@@ -75,20 +81,38 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/watch/$episodeId': {
-      id: '/watch/$episodeId'
+    '/_stage/': {
+      id: '/_stage/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof StageIndexRouteImport
+      parentRoute: typeof StageRoute
+    }
+    '/_stage/watch/$episodeId': {
+      id: '/_stage/watch/$episodeId'
       path: '/watch/$episodeId'
       fullPath: '/watch/$episodeId'
-      preLoaderRoute: typeof WatchEpisodeIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof StageWatchEpisodeIdRouteImport
+      parentRoute: typeof StageRoute
     }
   }
 }
 
+interface StageRouteChildren {
+  StageIndexRoute: typeof StageIndexRoute
+  StageWatchEpisodeIdRoute: typeof StageWatchEpisodeIdRoute
+}
+
+const StageRouteChildren: StageRouteChildren = {
+  StageIndexRoute: StageIndexRoute,
+  StageWatchEpisodeIdRoute: StageWatchEpisodeIdRoute,
+}
+
+const StageRouteWithChildren = StageRoute._addFileChildren(StageRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  StageRoute: StageRouteWithChildren,
   AboutRoute: AboutRoute,
-  WatchEpisodeIdRoute: WatchEpisodeIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

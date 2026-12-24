@@ -34,6 +34,11 @@ const positions = createStore<ReadonlyMap<string, number>>(loadPositions());
 
 export const positionOf = (videoId: string) => positions.get().get(videoId) ?? 0;
 
+/** Where a link starts a video, which only counts as where it was left once it plays. */
+export const showPosition = (videoId: string, seconds: number) => {
+  positions.update((previous) => new Map(previous).set(videoId, seconds));
+};
+
 export const savePosition = (videoId: string, seconds: number) => {
   if (positions.get().get(videoId) === seconds) {
     return;
@@ -48,6 +53,8 @@ export const savePosition = (videoId: string, seconds: number) => {
 // and this tab's player overwrite it back, so both tabs' moments flicked
 // between the two places.
 let claimed: string | null = null;
+// Asked when another tab moves it: true to take that position after all.
+let onMoved: ((videoId: string) => boolean) | null = null;
 
 const takeStored = (videoId: string) => {
   const value = readJson(local, videoId);
@@ -58,9 +65,10 @@ const takeStored = (videoId: string) => {
 };
 
 /** The player has `videoId` loaded (or nothing): only it moves that position. */
-export const claimPosition = (videoId: string | null) => {
+export const claimPosition = (videoId: string | null, moved: ((videoId: string) => boolean) | null = null) => {
   const released = claimed;
 
+  onMoved = moved;
   claimed = videoId;
 
   // Catch up with whatever other tabs saved while this one held it.
@@ -71,7 +79,8 @@ export const claimPosition = (videoId: string | null) => {
 
 export const usePosition = (videoId: string) => useSyncExternalStore(positions.subscribe, () => positionOf(videoId));
 
-export const usePositions = () => useStore(positions);
+/** Every position as it is now, for a list that shouldn't reshuffle as one plays. */
+export const currentPositions = () => positions.get();
 
 const RECENT_KEY = "recent-episodes";
 const RECENT_LIMIT = 30;
@@ -82,11 +91,18 @@ const loadRecent = () => {
   return Array.isArray(stored) ? stored.filter((value) => typeof value === "number") : [];
 };
 
-// Episode numbers, most recently opened first: the order of the home page's
-// "Continue watching". Positions alone carry no time, so they can't order it.
+// Episode numbers, most recently opened first: home opens on the
+// first. Positions alone carry no time, so they can't say which that is.
 const recentEpisodes = createStore<readonly number[]>(loadRecent(), (value) => writeJson(local, RECENT_KEY, value));
 
+/** Episode numbers, most recently opened first. */
 export const useRecentEpisodes = () => useStore(recentEpisodes);
+
+// The one this tab opened last: another tab's is no reason to swap its video.
+let openedHere: number | null = null;
+
+/** The episode opened last, if any has been. */
+export const lastEpisode = () => openedHere ?? recentEpisodes.get()[0];
 
 // Another tab watching keeps this one current, except for the video this
 // tab's own player has loaded (see claimPosition).
@@ -100,18 +116,20 @@ globalThis.addEventListener("storage", ({ storageArea, key }) => {
   if (key === null) {
     positions.set(loadPositions());
     recentEpisodes.set(loadRecent());
+    openedHere = null;
 
     return;
   }
 
   if (key === RECENT_KEY) {
     recentEpisodes.set(loadRecent());
-  } else if (VIDEO_ID.test(key) && key !== claimed) {
+  } else if (VIDEO_ID.test(key) && (key !== claimed || onMoved?.(key) === true)) {
     takeStored(key);
   }
 });
 
 export const markRecent = (episodeNumber: number) => {
+  openedHere = episodeNumber;
   recentEpisodes.update((recent) =>
     recent[0] === episodeNumber
       ? recent

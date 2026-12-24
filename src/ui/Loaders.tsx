@@ -1,37 +1,7 @@
-// The brand loading states from pka_index_brand_assets. The rules live in
-// styles.css; these are the markup each one expects.
+// What shows while something loads. The rules live in styles.css.
 
-type TicksSize = "sm" | "md" | "lg";
-type TicksTone = "red" | "muted" | "dim";
-
-const SIZES: Record<TicksSize, string> = {
-  sm: "pka-ticks--sm",
-  md: "",
-  lg: "pka-ticks--lg",
-};
-
-const TONES: Record<TicksTone, string> = {
-  red: "",
-  muted: "pka-ticks--muted",
-  dim: "pka-ticks--dim",
-};
-
-interface TicksProps {
-  size?: TicksSize;
-  tone?: TicksTone;
-  className?: string;
-  label?: string;
-}
-
-// The general-purpose spinner — for where the shape of what is loading is not
-// known, or inline in a button.
-export const Ticks = ({ size = "md", tone = "red", className = "", label = "Loading" }: TicksProps) => (
-  <output aria-label={label} className={`pka-ticks ${SIZES[size]} ${TONES[tone]} ${className}`}>
-    <i />
-    <i />
-    <i />
-  </output>
-);
+/** Beside a line of text. Over the video, YouTube has a ring of its own. */
+export const Spinner = ({ label }: { label: string }) => <output aria-label={label} className="spinner" />;
 
 // Route / page load. 2px tall, sits under the header, never shifts layout.
 export const ScanBar = () => <div aria-hidden className="pka-scan" />;

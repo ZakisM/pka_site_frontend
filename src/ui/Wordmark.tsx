@@ -1,15 +1,30 @@
-// Logo direction 4b, "Knockout block": INDEX reversed out of a solid red slab
-// with PKA butted against it in the same weight. Set in markup rather than
-// loaded from the brand SVGs — those set their type in Raleway, which an <img>
-// never loads, so they would render as a bare slab.
-//
-// Rules from pka_index_brand_assets/README.md: no rounding, no shadow, no
-// gradient, no gap between PKA and the slab, never recolour the slab. The full
-// lockup is shown at every size; phones fold the search box away instead.
+// An index that plays: the lines of a list, cut to the shape of a play button,
+// with the one playing picked out in red. The same mark as public/favicon.svg,
+// which the PNG icons and the link preview were drawn from: change them together.
+const LINES = [10, 18, 26, 18, 10];
 
-export const Wordmark = ({ className = "" }: { className?: string }) => (
-  <span className={`flex select-none items-stretch font-raleway font-black uppercase ${className}`}>
-    <span className="flex items-center pr-[0.06em] tracking-[0.02em] text-ink">PKA</span>
-    <span className="flex items-center bg-primary px-[0.22em] tracking-[0.02em] text-white">Index</span>
+export const Mark = ({ className = "" }: { className?: string }) => (
+  <svg viewBox="0 0 26 28" aria-hidden className={className}>
+    {LINES.map((width, index) => (
+      <rect
+        // Fixed lines, never reordered.
+        // eslint-disable-next-line react/no-array-index-key
+        key={index}
+        y={index * 6}
+        width={width}
+        height="4"
+        rx="2"
+        className={index === 2 ? "fill-primary" : "fill-current"}
+      />
+    ))}
+  </svg>
+);
+
+export const Wordmark = () => (
+  <span className="flex items-center gap-2.5 whitespace-nowrap select-none ">
+    <Mark className="h-6 w-auto " />
+    <span className="text-[20px] font-bold tracking-[-0.045em] desktop:max-[899px]:hidden mobile:max-[599px]:hidden">
+      PKA <span className="font-medium">Index</span>
+    </span>
   </span>
 );

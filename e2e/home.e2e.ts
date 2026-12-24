@@ -1,44 +1,78 @@
-import { TARGET, clock, expect, playingMoment, seed, test, yearOf } from "./fixtures";
+import {
+  TARGET,
+  cardsOf,
+  clock,
+  expect,
+  expectListed,
+  openEpisodes,
+  playback,
+  playingMoment,
+  seed,
+  test,
+  yearOf,
+} from "./fixtures";
 import type { Route } from "@playwright/test";
 
-test("lists the archive newest first, and narrows it to a year", async ({ page }) => {
+test("lists every episode newest first, and jumps to a year", async ({ page }) => {
   await page.goto("/");
+  await openEpisodes(page);
 
-  // Episode cards: links to an episode, not the header's random moment.
-  const cards = page.locator("a[href^='/watch/']:not([href$='random-event'])");
+  const cards = cardsOf(page);
 
+  await expectListed(page, 30);
   await expect(cards.first()).toHaveAttribute("href", "/watch/30");
 
   const firstYear = String(yearOf(1));
+  const jump = page.getByRole("group", { name: "Jump to a year" }).getByRole("button", { name: firstYear });
 
-  await page.getByRole("group", { name: "Filter by year" }).getByRole("button", { name: firstYear }).click();
-
-  await expect(cards.first()).toHaveAttribute("href", "/watch/17");
-  await expect(page.getByText("17 episodes")).toBeVisible();
+  await jump.click();
+  await expect(jump).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: firstYear, exact: true })).toBeInViewport();
+  await expect(page.locator("a[href='/watch/17']")).toBeInViewport();
 });
 
-test("continue watching holds every started episode in one row", async ({ page }) => {
-  // Ten started episodes: more than a row fits at this width.
-  await seed(page, { watched: Object.fromEntries(Array.from({ length: 10 }, (_, index) => [30 - index, 600])) });
+test("the episode list narrows to unfinished or unwatched episodes", async ({ page }) => {
+  // Episodes are 12000 seconds long: one part-way, one finished.
+  await seed(page, { watched: { 28: 600, 27: 11_990 } });
+  await page.goto("/");
+  await openEpisodes(page);
+
+  const cards = cardsOf(page);
+  const show = (name: string) => page.getByRole("group", { name: "Show" }).getByRole("button", { name });
+
+  await show("Unfinished").click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toHaveAttribute("href", "/watch/28");
+  await show("Not watched").click();
+  await expectListed(page, 28);
+  await show("All").click();
+  await expectListed(page, 30);
+});
+
+test("a first visit opens on every episode, to pick one from", async ({ page }) => {
+  await page.goto("/");
+  await expectListed(page, 30);
+  // Shown, but not opened: nothing has been watched yet.
+  expect(await page.evaluate(() => localStorage.getItem("recent-episodes"))).toBeNull();
+
+  await page.locator("a[href='/watch/29']").click();
+  await expect(page).toHaveURL("/watch/29");
+  await expect.poll(async () => playback(page)).toEqual({ state: 1, time: 0 });
+  await expect(page.getByRole("complementary", { name: "Moments" })).toBeVisible();
+
+  // From then on, home has the last one opened beside the list.
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("guest number 29");
+  await expectListed(page, 30);
+});
+
+test("home goes back to the last episode, ready where it was left", async ({ page }) => {
+  await seed(page, { watched: { 12: 600, 20: 900 } });
   await page.goto("/");
 
-  const shelf = page.locator("section", { has: page.getByRole("heading", { name: "Continue watching" }) });
-  const cards = shelf.locator("a[href^='/watch/']");
-
-  await expect(cards).toHaveCount(10);
-
-  const tops = await cards.evaluateAll(
-    (links) => new Set(links.map((link) => Math.round(link.getBoundingClientRect().top))).size,
-  );
-
-  expect(tops).toBe(1);
-
-  const back = shelf.getByRole("button", { name: "Scroll back" });
-  const forward = shelf.getByRole("button", { name: "Scroll forward" });
-
-  await expect(back).toBeDisabled();
-  await forward.click();
-  await expect(back).toBeEnabled();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("guest number 12");
+  await expect.poll(async () => playback(page)).toEqual({ state: 5, time: 600 });
+  await expect(page).toHaveTitle("PKA Index");
 });
 
 test("an episode that doesn't exist says so", async ({ page }) => {
@@ -70,11 +104,12 @@ test("a failed refetch leaves the archive on screen", async ({ page }) => {
   await page.clock.install();
   await page.goto("/");
 
-  const cards = page.locator("a[href^='/watch/']:not([href$='random-event'])");
+  const cards = cardsOf(page);
 
+  await openEpisodes(page);
   await expect(cards.first()).toHaveAttribute("href", "/watch/30");
 
-  // The list goes stale, the API goes down, and home is opened again.
+  // The list goes stale, the API goes down, and it is opened again.
   let failed = 0;
 
   await page.route("**/api/v1/episodes", async (route) => {
@@ -85,6 +120,7 @@ test("a failed refetch leaves the archive on screen", async ({ page }) => {
   await page.getByRole("link", { name: "About & privacy" }).click();
   await expect(page).toHaveURL("/about");
   await page.getByRole("link", { name: "PKA Index home" }).click();
+  await expect(page).toHaveURL("/");
 
   // The refetch and React Query's three retries all fail.
   await expect
@@ -116,7 +152,7 @@ test("an episode whose first request fails opens on the retry", async ({ page })
   await page.goto("/watch/12");
 
   await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeHidden();
-  await expect(page.getByRole("textbox", { name: "Filter moments" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Moments" })).toBeVisible();
   expect(failures).toBe(1);
 });
 
@@ -154,6 +190,7 @@ test("an API that never answers is reported as unreachable", async ({ page }) =>
 test("storage cleared in another tab stays cleared", async ({ page, context }) => {
   await seed(page, { watched: { 3: 600, 2: 600 } });
   await page.goto("/");
+  await openEpisodes(page);
   await expect(page.locator("a[href='/watch/3']").first()).toBeVisible();
 
   const other = await context.newPage();
@@ -164,7 +201,7 @@ test("storage cleared in another tab stays cleared", async ({ page, context }) =
   });
 
   // Opening an episode here records it as the only one opened since.
-  await page.locator("a[href='/watch/29']").first().click();
+  await page.locator("a[href='/watch/29']").click();
   await expect(page).toHaveURL("/watch/29");
   await expect.poll(async () => other.evaluate(() => localStorage.getItem("recent-episodes"))).toBe("[29]");
 });
@@ -177,9 +214,9 @@ test("a route's code that never loads reloads once, then says so", async ({ page
   page.on("load", () => {
     loads += 1;
   });
-  await page.route("**/assets/watch.*.js", async (route) => route.abort());
+  await page.route("**/assets/about-*.js", async (route) => route.abort());
   await page.goto("/");
-  await page.locator("a[href='/watch/30']").first().click();
+  await page.getByRole("link", { name: "About & privacy" }).click();
 
   await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
 
@@ -205,7 +242,7 @@ test("the latest episode and a random moment open on the retry too", async ({ pa
 
   await page.goto("/watch/latest");
   await expect(page).toHaveURL("/watch/30");
-  await expect(page.getByRole("textbox", { name: "Filter moments" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Moments" })).toBeVisible();
   expect(asked.latest).toBe(2);
 
   const random = page.getByRole("link", { name: "Random moment" });

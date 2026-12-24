@@ -3,6 +3,7 @@ import "./styles.css";
 import { Navigate, RouterProvider, createRouter } from "@tanstack/react-router";
 import { readJson, writeJson } from "@/lib/storage";
 import { ErrorPage } from "@/ui/ErrorPage";
+import { FirstLoad } from "@/ui/FirstLoad";
 import { QueryClientProvider } from "@tanstack/react-query";
 import ReactDOM from "react-dom/client";
 import { StrictMode } from "react";
@@ -14,7 +15,9 @@ const router = createRouter({
   context: { queryClient },
   // Deliberately no pendingComponent: it would replace the route's tree on
   // every navigation and take the player's iframe with it. The root renders
-  // the scan bar and the first-load skeleton instead.
+  // the scan bar instead, over the page being left.
+  // The first-load skeleton: nothing of the root shows before it either.
+  InnerWrap: FirstLoad,
   defaultPreloadStaleTime: 0,
   // Back and Forward return every page — home, results, an episode — to where
   // it was scrolled.
