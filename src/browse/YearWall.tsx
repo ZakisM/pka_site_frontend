@@ -7,6 +7,7 @@ declare module "react" {
   interface CSSProperties {
     "--count"?: number;
     "--skipped"?: number;
+    [rows: `--rows-${number}`]: number;
   }
 }
 
@@ -17,6 +18,15 @@ interface YearWallProps {
   onOpen: (episodeNumber: number, card: HTMLElement) => void;
 }
 
+// As many as .episode-wall ever has.
+const MOST_COLUMNS = 7;
+
+/** The rows it takes at each number of columns: CSS picks one, as Chrome before 125 can't round up. */
+const rowsOf = (count: number) =>
+  Object.fromEntries(
+    Array.from({ length: MOST_COLUMNS }, (_, index) => [`--rows-${index + 1}`, Math.ceil(count / (index + 1))]),
+  );
+
 /** A year of episodes, as tall as all of them, with the cards near the screen in it. */
 const Wall = ({ year, episodes, playing, onOpen }: YearWallProps) => {
   const { wallRef, span } = useWindow(episodes.length);
@@ -26,7 +36,7 @@ const Wall = ({ year, episodes, playing, onOpen }: YearWallProps) => {
       ref={wallRef}
       data-wall={year}
       className="episode-wall episode-wall-full"
-      style={{ "--count": episodes.length, "--skipped": span.skipped }}
+      style={{ "--count": episodes.length, "--skipped": span.skipped, ...rowsOf(episodes.length) }}
     >
       {episodes.slice(span.start, span.end).map((episode) => (
         <EpisodeCard

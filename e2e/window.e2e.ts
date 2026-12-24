@@ -142,3 +142,28 @@ test("the wheel works over the scrollbar, and Tab goes on from what is in sight"
   expect(Math.abs((await at()) - 12_000)).toBeLessThan(400);
   await expect(page.locator("[data-wall] > a:focus")).toBeInViewport();
 });
+
+// Chrome before 125 drops a height with round() in it, and every year
+// collapsed on to the next.
+test("a browser that can't round in CSS makes each year as tall", async ({ page }) => {
+  await provideMany(page);
+
+  const heights = async () => {
+    await page.goto("/?browse=true");
+    await expect(page.locator(".episode-card").first()).toBeVisible();
+
+    return page
+      .locator("[data-wall]")
+      .evaluateAll((walls) => walls.map((wall) => Math.round(wall.getBoundingClientRect().height)));
+  };
+  const tall = await heights();
+
+  await page.route("**/*.css", async (route) => {
+    const response = await route.fetch();
+    const css = await response.text();
+
+    await route.fulfill({ response, body: css.replaceAll("round(", "unknown(") });
+  });
+  expect(Math.min(...tall)).toBeGreaterThan(300);
+  expect(await heights()).toEqual(tall);
+});

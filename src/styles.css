@@ -1151,29 +1151,36 @@
     display: grid;
     grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
     gap: var(--card-gap);
+    --rows: var(--rows-2);
 
     @container browse (max-width: 259.98px) {
       --cols: 1;
+      --rows: var(--rows-1);
     }
 
     @container browse (min-width: 540px) {
       --cols: 3;
+      --rows: var(--rows-3);
     }
 
     @container browse (min-width: 760px) {
       --cols: 4;
+      --rows: var(--rows-4);
     }
 
     @container browse (min-width: 992px) {
       --cols: 5;
+      --rows: var(--rows-5);
     }
 
     @container browse (min-width: 1192px) {
       --cols: 6;
+      --rows: var(--rows-6);
     }
 
     @container browse (min-width: 1392px) {
       --cols: 7;
+      --rows: var(--rows-7);
     }
   }
 
@@ -1187,7 +1194,7 @@
 
     align-content: start;
     grid-auto-rows: var(--row);
-    height: calc(round(up, var(--count) / var(--cols), 1) * (var(--row) + var(--card-gap)) - var(--card-gap));
+    height: calc(var(--rows) * (var(--row) + var(--card-gap)) - var(--card-gap));
     padding-top: calc(var(--skipped) * (var(--row) + var(--card-gap)));
   }
 
