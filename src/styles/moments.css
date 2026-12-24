@@ -1,0 +1,160 @@
+/* Rows of moments, in the panel and in search results, and the highlight that slides over them. */
+
+@layer components {
+  .moments {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    padding: 14px 12px 34px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    /* No deeper than the padding, or it would grey the first row's highlight. */
+    mask: linear-gradient(transparent, #000 14px, #000 calc(100% - 44px), transparent);
+
+    @variant mobile {
+      mask: none;
+      overflow: visible;
+      padding: 8px;
+    }
+  }
+
+  /* The white highlight on the playing moment, which slides from row to row. It
+     holds its own dark copy of the rows (watch/PlayingPill). */
+  .playing-pill {
+    position: absolute;
+    z-index: 1;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.3);
+    pointer-events: none;
+    transition:
+      transform 0.5s var(--ease-spring),
+      height 0.4s var(--ease-stage);
+  }
+
+  .playing-pill[data-still],
+  .playing-pill[data-still] > .playing-rows {
+    transition: none;
+  }
+
+  .playing-rows {
+    position: relative;
+    transition: transform 0.5s var(--ease-spring);
+
+    & .moment {
+      color: var(--color-on-white);
+      transition: none;
+    }
+
+    & .moment time {
+      color: rgb(16 17 20 / 0.7);
+      transition: none;
+    }
+
+    & .moment[data-current] {
+      font-weight: 600;
+    }
+
+    & [data-text]::before {
+      content: attr(data-text);
+    }
+  }
+
+  /* Moving further than the next row, in step with the list (watch/glideScroll). */
+  .moments[data-gliding] > .playing-pill,
+  .moments[data-gliding] .playing-rows {
+    transition-duration: var(--glide);
+    transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  .moment {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 16px;
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-weight: 500;
+    line-height: 1.32;
+    letter-spacing: -0.011em;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      color 0.3s,
+      background-color 0.15s;
+
+    & time {
+      font-size: 13.5px;
+      font-weight: 450;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-muted);
+      transition: color 0.3s;
+    }
+
+    &[data-past] {
+      color: rgb(255 255 255 / 0.56);
+    }
+
+    &:not([data-active]):hover,
+    &[data-selected] {
+      background: rgb(255 255 255 / 0.11);
+      color: var(--color-ink);
+    }
+
+    &[data-active] {
+      color: var(--color-on-white);
+      font-weight: 600;
+    }
+
+    &[data-active] time {
+      color: rgb(16 17 20 / 0.7);
+    }
+
+    @variant mobile {
+      padding: 13px 8px;
+      font-size: 16px;
+    }
+  }
+
+  /* The list's own rows stay light: the highlight's copy is what turns dark. */
+  .moments > .moment[data-active] {
+    color: var(--color-ink);
+
+    & time {
+      color: var(--color-muted);
+    }
+  }
+
+  /* The usual yellow can't be read on white. */
+  .moment-hit[data-active] mark,
+  .playing-rows mark {
+    color: #b42318;
+  }
+
+  /* Thousands of results can be loaded. The browser skips the groups marked as far
+     off screen (search/farAway), and each stands in at its last real height, so
+     the list doesn't move under the reader. */
+  .result-group {
+    contain-intrinsic-height: auto 200px;
+
+    &[data-far] {
+      content-visibility: auto;
+    }
+  }
+
+  .moment-hit {
+    scroll-margin-block: 48px;
+
+    &[data-active] {
+      background: #fff;
+    }
+
+    @variant mobile {
+      scroll-margin-block: calc(var(--under-video) + 8px) calc(104px + env(safe-area-inset-bottom));
+    }
+  }
+}

@@ -6,11 +6,11 @@ import {
   playback,
   playingMoment,
   searchBox,
+  serveEpisodes,
   test,
   timestampOf,
   yearOf,
 } from "./fixtures";
-import { summaryOf } from "./archive";
 
 test("closing the results keeps the query, and one tap brings them back", async ({ page }) => {
   await page.goto("/");
@@ -111,7 +111,8 @@ test("About & privacy is a tap away on a phone too", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 });
 
-// Its height was worked out again for the list, which is narrower.
+// The bar's height was calculated for the wide layout, but the list is narrower
+// here.
 test("the years stay whole under the video, and the logo is easy to tap", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("group", { name: "Jump to a year" }).getByRole("button").nth(1).tap();
@@ -164,7 +165,7 @@ test("turned on its side and back, the list stays at what was looked at", async 
   await inSight();
 });
 
-// The bar at the bottom covered it.
+// The bar at the bottom covered the result.
 test("a result picked low on the screen is clear of the bar at the bottom", async ({ page }) => {
   await page.goto("/watch/1?q=taylor");
 
@@ -220,7 +221,7 @@ test("scrubbing brings the moment playing into view, and playing on leaves a rea
   await scrubTo(5);
   expect(await clear()).toBe(true);
 
-  // Reading further down as the next moment starts.
+  // Scroll past the list just as the next moment starts.
   await page.evaluate(() => window.scrollBy(0, 1200));
 
   const at = await page.evaluate(() => window.scrollY);
@@ -230,9 +231,7 @@ test("scrubbing brings the moment playing into view, and playing on leaves a rea
 });
 
 test("far down a long list, turning it on its side and back stays there", async ({ page }) => {
-  await page.route("**/api/v1/episodes", async (route) =>
-    route.fulfill({ json: { code: 200, data: Array.from({ length: 600 }, (_, index) => summaryOf(600 - index)) } }),
-  );
+  await serveEpisodes(page, 600);
   await page.goto("/");
   await expectListed(page, 600);
   await page.evaluate(() => window.scrollTo(0, 24_000));
@@ -254,9 +253,7 @@ test("far down a long list, turning it on its side and back stays there", async 
     { width: 844, height: 390 },
     { width: 390, height: 844 },
   ]) {
-    // eslint-disable-next-line no-await-in-loop -- one after another
     await page.setViewportSize(viewport);
-    // eslint-disable-next-line no-await-in-loop -- one after another
     await expect
       .poll(async () => {
         const now = await inSight();
@@ -264,7 +261,6 @@ test("far down a long list, turning it on its side and back stays there", async 
         return now.some((each) => Math.abs(each - before) <= 4);
       })
       .toBe(true);
-    // eslint-disable-next-line no-await-in-loop -- one after another
     await page.waitForTimeout(300);
   }
 });

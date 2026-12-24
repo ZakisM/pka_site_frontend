@@ -1,4 +1,4 @@
-import { HTTPError } from "@/lib/api";
+import { isMissing } from "@/lib/api";
 import { openFailure } from "@/lib/opening";
 import { reconnections } from "@/lib/connection";
 import { useEffect } from "react";
@@ -8,14 +8,12 @@ import { useStore } from "@/lib/store";
 
 const buttonStyles = "press h-9 shrink-0 cursor-pointer rounded-[10px] px-3 font-medium";
 
-// As long as it takes to fade (.notice in styles.css).
+// The length of its fade-out (.notice in styles/page.css).
 const LEAVES_MS = 180;
 
-const isMissing = (error: unknown) => error instanceof HTTPError && [400, 404].includes(error.response.status);
-
 /**
- * Something picked didn't load. What was playing still is, so this says so
- * out of the way, and tries again by itself when the connection returns.
+ * Says that something picked didn't load, out of the way of the video that is
+ * still playing. It tries again by itself when the connection returns.
  */
 export const Notice = () => {
   const current = useStore(openFailure) ?? undefined;
@@ -29,7 +27,7 @@ export const Notice = () => {
       }),
     [],
   );
-  // Something else is being opened: what failed no longer matters.
+  // The viewer has moved on, so the failure no longer matters.
   useEffect(() => router.subscribe("onBeforeNavigate", () => openFailure.set(null)), [router]);
 
   const missing = isMissing(failure?.error);

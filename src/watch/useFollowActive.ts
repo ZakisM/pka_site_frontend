@@ -2,10 +2,10 @@ import { glideDuration, glideScroll } from "./glideScroll";
 import { useCallback, useLayoutEffect, useRef } from "react";
 import { useRouter } from "@tanstack/react-router";
 
-// The list holds still under a mouse, so a row doesn't move as it's pointed
-// at. Only where there is a mouse: a phone keeps whatever was last tapped
-// :hover, which stopped the list following playback after a single tap.
-// Nor while it is held by its scrollbar.
+// The list holds still under a mouse, so a row doesn't move as it is pointed
+// at, and while its scrollbar is dragged. Only where there is a mouse: phones
+// leave the last thing tapped in `:hover`, which stopped the list following
+// after a single tap.
 const held = (list: HTMLElement) =>
   list.dataset.grabbed !== undefined || (globalThis.matchMedia("(hover: hover)").matches && list.matches(":hover"));
 
@@ -13,8 +13,9 @@ const listsSince = new WeakMap<HTMLElement, number>();
 const NEW_MS = 150;
 
 /**
- * Whether the list has only just appeared: what happens to it then isn't a
- * change to be seen. Counted from the first time it is asked, so ask at once.
+ * Whether the list has only just appeared, in which case it should be placed
+ * without animating. Counted from the first call, so call it as soon as the
+ * list exists.
  */
 const isNew = (list: HTMLElement) => {
   const now = performance.now();
@@ -25,7 +26,10 @@ const isNew = (list: HTMLElement) => {
   return now - since < NEW_MS;
 };
 
-/** Where the list scrolls to for a row: a third of the way down it. Null to stay. */
+/**
+ * The scroll position that puts a row a third of the way down the list. Null to
+ * leave the list where it is.
+ */
 const restingPlace = (list: HTMLElement, index: number) => {
   // Before the first moment (-1) nothing is playing: the list rests at its top.
   const row = index < 0 ? null : list.querySelector<HTMLElement>(`[data-index="${index}"]`);
@@ -38,12 +42,11 @@ const restingPlace = (list: HTMLElement, index: number) => {
 };
 
 /**
- * Keeps the router's scroll restoration off the list. The router restores
- * the scroll of every element that has scrolled, and carries one over to the
- * next page when that page has an element in the same place — which the next
- * episode's list is. Its restore lands after this hook has placed the playing
- * moment, and put the list back at the last episode's offset. It runs before
- * any listener added here, so this puts the list back where it was left.
+ * Undoes the router's scroll restoration on this list. The router restores
+ * every element that has scrolled, and matches elements by their position in
+ * the page, so it gives the next episode's list the last episode's offset,
+ * after this hook has already placed the playing moment. The router's listener
+ * runs before any added here, so this one can put the list back.
  */
 const useOwnScroll = (listRef: React.RefObject<HTMLDivElement | null>) => {
   const router = useRouter();
@@ -75,9 +78,9 @@ const useOwnScroll = (listRef: React.RefObject<HTMLDivElement | null>) => {
     };
   }, [listRef, router]);
 
-  // Scroll events arrive a frame late; a scroll made here is recorded now, so
-  // A restore in between can't win. Stable, so effects using it run only when
-  // their own inputs change.
+  // Scroll events arrive a frame late, so record a scroll made here at once, or
+  // a restore in between would win. Stable, so that effects using it only run
+  // when their own inputs change.
   return useCallback((list: HTMLElement) => {
     ownTopRef.current = list.scrollTop;
   }, []);
@@ -124,7 +127,8 @@ export const useFollowActive = (listRef: React.RefObject<HTMLDivElement | null>,
       return;
     }
 
-    // One opened at a moment only hears of it once it is here.
+    // An episode opened at a moment only learns the moment after it has
+    // mounted, so this is still its first placement.
     if (previous === null || appearing) {
       place(list, activeIndex);
 
@@ -136,17 +140,17 @@ export const useFollowActive = (listRef: React.RefObject<HTMLDivElement | null>,
     stopRef.current?.();
 
     if (top === null) {
-      delete list.dataset.far;
+      delete list.dataset.gliding;
 
       return;
     }
 
-    // To the next row, the highlight goes ahead and the list follows; further,
-    // they go together (.pill in styles.css).
+    // To the next row, the highlight goes first and the list follows. Further
+    // than that they move together (.playing-pill in styles/moments.css).
     if (Math.abs(activeIndex - previous) === 1) {
-      delete list.dataset.far;
+      delete list.dataset.gliding;
     } else {
-      list.dataset.far = "";
+      list.dataset.gliding = "";
       list.style.setProperty("--glide", `${glideDuration(top - list.scrollTop)}ms`);
     }
 
@@ -212,8 +216,8 @@ export const useHighlight = (
       return;
     }
 
-    // Glides for another moment only. The rows moving under it, as when the
-    // panel changes shape, take it along: it is on one of them.
+    // Only animates to another moment. When the rows themselves move, as when
+    // the panel changes shape, it stays on its row.
     const place = (glides: boolean) => {
       const rows = pill.firstElementChild;
       const own = rows?.querySelector<HTMLElement>("[data-current]");
@@ -232,7 +236,8 @@ export const useHighlight = (
       pill.toggleAttribute("data-still", !glides);
       pill.style.transform = at;
       pill.style.height = height;
-      // The rows in it go the other way by as much, and so stay where they are.
+      // Moves the copy of the rows by the opposite amount, so that it stays
+      // exactly over the real ones.
       rows.style.transform = `translateY(${-own.offsetTop}px)`;
     };
     const observer = new ResizeObserver(() => place(false));
@@ -240,7 +245,7 @@ export const useHighlight = (
     place(placedRef.current !== null && placedRef.current !== activeIndex && !appearing);
     placedRef.current = activeIndex;
 
-    // Any row above it rewrapping moves it.
+    // Any row above it can wrap differently and move it, so watch them all.
     for (const item of list.children) {
       if (item !== pill) {
         observer.observe(item);

@@ -17,7 +17,7 @@ import { reducedMotion } from "@/lib/motion";
  * on every frame. Only the player, which nothing else depends on, does that.
  */
 
-// As in styles.css (::view-transition-group).
+// As in styles/player.css (::view-transition-group).
 const DURATION_MS = 480;
 const TIMING = { duration: DURATION_MS, easing: "cubic-bezier(0.22, 0.9, 0.28, 1)" };
 
@@ -31,7 +31,8 @@ interface Shape {
   timeline: TimelinePlace | null;
 }
 
-// Offsets, which ignore transforms: where things are laid out, mid-glide too.
+// Offsets rather than bounding boxes, because they ignore transforms: they say
+// where things are laid out, even while they are moving.
 const measure = ({ stage, video, bar, panel, slide }: Parts): Shape => ({
   videoWidth: video.offsetWidth,
   barTop: bar.offsetTop,
@@ -108,7 +109,8 @@ const settle = ({ stage, bar, clip }: Parts) => {
 const morph = async (parts: Parts, width: number, isCurrent: () => boolean) => {
   const { player } = parts;
 
-  // As it looks now, which may be half-way through the last one.
+  // Start from its current size on screen, which may be half way through the
+  // last change.
   player.style.transform = `scale(${width / sizeOf(player).width})`;
 
   if (!("startViewTransition" in document)) {
@@ -134,7 +136,8 @@ const morph = async (parts: Parts, width: number, isCurrent: () => boolean) => {
     root.style.setProperty("--player-from", String(scale));
   });
 
-  // Turned down, or another has begun: it has its size either way.
+  // Rejected if the browser skips the transition or another one starts. The
+  // player has its size either way.
   await Promise.allSettled([ready]);
 };
 
@@ -144,7 +147,10 @@ interface Glide {
   moving: Set<unknown>;
 }
 
-/** Stops the change going on, if one is: how far it had got, and how much of each part showed. */
+/**
+ * Stops the running change, if there is one, and returns how far it had got and
+ * how visible each part was.
+ */
 const interrupt = (parts: Parts, running: Glide | null, before: Shape | null) => {
   const showing = (layer: HTMLElement | null | undefined, otherwise: number) =>
     layer && running?.moving.has(layer) === true ? Number(getComputedStyle(layer).opacity) : otherwise;
@@ -164,7 +170,7 @@ const interrupt = (parts: Parts, running: Glide | null, before: Shape | null) =>
   return { progress, shown };
 };
 
-/** `held` says which of the panel's contents show, where that changes without the shape doing so. */
+/** `held` names the contents of the panel, for when those change without the shape changing. */
 export const useStageMotion = (stageRef: React.RefObject<HTMLElement | null>, shape: string, held: string) => {
   const shapeRef = useRef<Shape | null>(null);
   const glideRef = useRef<Glide | null>(null);
@@ -190,7 +196,7 @@ export const useStageMotion = (stageRef: React.RefObject<HTMLElement | null>, sh
     }
 
     const after = measure(parts);
-    // Changed again mid-glide: go on from wherever it has got to.
+    // Interrupted: carry on from wherever the last change had got to.
     const from = before && running && progress !== null ? between(running.from, before, progress) : before;
 
     shapeRef.current = after;
@@ -207,7 +213,7 @@ export const useStageMotion = (stageRef: React.RefObject<HTMLElement | null>, sh
 
     glideRef.current = current;
 
-    // Everything sets off together, once the player's picture has been taken.
+    // Everything starts together, once the browser has captured the player.
     const waiting = animations.filter(({ id }) => id !== AT_ONCE);
 
     for (const animation of waiting) {
@@ -234,7 +240,7 @@ export const useStageMotion = (stageRef: React.RefObject<HTMLElement | null>, sh
           animation.cancel();
         }
 
-        // The window may have changed size since it set off.
+        // The window may have been resized during the change.
         giveSize(parts);
         glideRef.current = null;
       }
@@ -245,8 +251,8 @@ export const useStageMotion = (stageRef: React.RefObject<HTMLElement | null>, sh
     // eslint-disable-next-line react/exhaustive-effect-dependencies
   }, [stageRef, shape]);
 
-  // What shows now is what leaves in the next change. After the effect above,
-  // which has to know what showed before this one.
+  // Remember what shows now, because it is what leaves in the next change. This
+  // effect must stay below the one above, which needs the previous value.
   useLayoutEffect(() => {
     const parts = stageRef.current && partsOf(stageRef.current);
 
@@ -266,7 +272,7 @@ export const useStageMotion = (stageRef: React.RefObject<HTMLElement | null>, sh
     // eslint-disable-next-line react/exhaustive-effect-dependencies
   }, [stageRef, held]);
 
-  // A window resized since is where the next change starts from.
+  // After a window resize, measure again: the next change starts from here.
   useLayoutEffect(() => {
     const stage = stageRef.current;
 
@@ -286,7 +292,8 @@ export const useStageMotion = (stageRef: React.RefObject<HTMLElement | null>, sh
 
     observer.observe(stage);
 
-    // By itself, the video changes size without the stage doing so.
+    // Resizing the window can resize the video without the stage changing
+    // shape.
     const frame = partsOf(stage)?.frame;
 
     if (frame) {

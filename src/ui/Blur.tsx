@@ -2,17 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { PLACEHOLDER_MAX_WIDTH } from "@/lib/youtube";
 
 interface Look {
-  // How many colours across it comes down to: 5 or 10, or another half of 160.
+  // How many pixels wide the picture is reduced to. Must be 160 halved some
+  // number of times.
   dots: 5 | 10;
-  // How much of it is lost to the dark, from 0 to 1.
+  // How much to darken it, from 0 to 1.
   darken: number;
 }
 
-// The picture halved until it is a few dots of colour, then doubled back, comes
-// out blurred. Halves and doubles, as Firefox takes its pixels from far apart
-// in one bigger step, which leaves blocks. Drawn once and stretched, it costs
-// nothing afterwards; a CSS blur this wide is worked out again whenever
-// anything over it moves.
+// Blurs by halving the picture down to a few pixels and doubling it back up. In
+// steps of two because Firefox samples too few pixels in one big step, which
+// leaves blocks. Drawn once and stretched, it then costs nothing; a CSS blur
+// this wide is recalculated whenever anything over it moves.
 const WIDEST = 160;
 
 const stepsTo = (dots: number) => {
@@ -26,8 +26,9 @@ const stepsTo = (dots: number) => {
 };
 
 const paint = (canvas: HTMLCanvasElement, image: HTMLImageElement, { dots, darken }: Look) => {
-  // Solid, so that nothing behind it is drawn: as large as the screen, it would
-  // be blended with the page on every frame of anything that moves.
+  // Opaque, so the browser can skip what is behind it. It covers the screen,
+  // and would otherwise be blended with the page on every frame of an
+  // animation.
   const context = canvas.getContext("2d", { alpha: false });
 
   if (!context) {
@@ -57,9 +58,9 @@ const paint = (canvas: HTMLCanvasElement, image: HTMLImageElement, { dots, darke
   const { width, height } = canvas;
 
   context.drawImage(source, 0, 0, width, height);
-  // Richer, then darker: text sits on this. Overlaid on itself rather than
-  // blended with "saturation", which gives a near-grey pixel whichever hue it
-  // leans towards, at full strength: hard-edged blocks of colour.
+  // More saturated, then darker, because text sits on this. Uses "overlay"
+  // because "saturation" turns near-grey pixels into hard-edged blocks of
+  // strong colour.
   context.globalCompositeOperation = "overlay";
   context.globalAlpha = 0.6;
   context.drawImage(source, 0, 0, width, height);
@@ -77,7 +78,7 @@ const Layer = ({ src, dots, darken, onShown }: Look & { src: string; onShown: ()
     const image = new Image();
 
     image.addEventListener("load", () => {
-      // A picture YouTube doesn't have comes back as a small grey one: stay dark.
+      // For a missing picture YouTube sends a small grey one: stay dark.
       if (canvasRef.current && image.naturalWidth > PLACEHOLDER_MAX_WIDTH) {
         paint(canvasRef.current, image, { dots, darken });
         setLoaded(true);
@@ -102,7 +103,7 @@ interface BlurProps extends Look {
   className: string;
 }
 
-/** A picture as soft light. Another one fades in over it once it has loaded. */
+/** A picture as soft light. A new one fades in over the last once it has loaded. */
 export const Blur = ({ src, dots, darken, className }: BlurProps) => {
   const [layers, setLayers] = useState([src]);
 
@@ -110,7 +111,7 @@ export const Blur = ({ src, dots, darken, className }: BlurProps) => {
     setLayers([...layers.filter((layer) => layer !== src).slice(-1), src]);
   }
 
-  // The last one is behind it, unseen, and would still be drawn.
+  // The old layer is now covered, but the browser would still draw it.
   const dropLast = () => setLayers((shown) => (shown.at(-1) === src ? [src] : shown));
 
   return (

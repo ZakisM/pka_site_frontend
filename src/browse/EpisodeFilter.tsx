@@ -9,7 +9,10 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "unwatched", label: "Not watched" },
 ];
 
-/** Which episodes to list. Apart from the list, so picking one waits for none of it. */
+/**
+ * Which episodes to list. Separate from the list, so the pill moves without
+ * waiting for the list to render.
+ */
 export const EpisodeFilter = ({ onPick }: { onPick: () => void }) => (
   <PillGroup
     label="Show"

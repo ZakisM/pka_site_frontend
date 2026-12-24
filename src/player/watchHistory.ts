@@ -34,7 +34,7 @@ const positions = createStore<ReadonlyMap<string, number>>(loadPositions());
 
 export const positionOf = (videoId: string) => positions.get().get(videoId) ?? 0;
 
-/** Where a link starts a video, which only counts as where it was left once it plays. */
+/** Shows where a link starts a video. It is only saved as the viewer's position once it plays. */
 export const showPosition = (videoId: string, seconds: number) => {
   positions.update((previous) => new Map(previous).set(videoId, seconds));
 };
@@ -53,7 +53,8 @@ export const savePosition = (videoId: string, seconds: number) => {
 // and this tab's player overwrite it back, so both tabs' moments flicked
 // between the two places.
 let claimed: string | null = null;
-// Asked when another tab moves it: true to take that position after all.
+// Called when another tab moves the claimed video. Returns true to take that
+// position after all.
 let onMoved: ((videoId: string) => boolean) | null = null;
 
 const takeStored = (videoId: string) => {

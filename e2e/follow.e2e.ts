@@ -1,6 +1,7 @@
 import { TARGET, clock, expect, playback, playingMoment, test, timestampOf } from "./fixtures";
+import { everyFrame } from "./frames";
 
-// It jumped there in one frame, or so fast that it looked like it had.
+// The list jumped there in one frame, or too fast to be seen.
 for (const [how, index] of [
   ["the next moment", 13],
   ["a scrub to another part", 30],
@@ -8,41 +9,25 @@ for (const [how, index] of [
   test(`the list glides to ${how}`, async ({ page }) => {
     await page.goto(`/watch/${TARGET.episode}`);
     await page.locator("aside [data-index='12']").click();
-    // Off the list, which holds still under a mouse.
+    // Away from the list, which holds still under a mouse.
     await page.mouse.move(400, 300);
     await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(12), inView: true });
     await page.waitForTimeout(1000);
 
-    const places = page.evaluate(
-      async () =>
-        new Promise<number[]>((resolve) => {
-          const list = document.querySelector(".moments");
-          const seen = new Set<number>();
-          const until = performance.now() + 1800;
-          const look = () => {
-            seen.add(Math.round(list?.scrollTop ?? 0));
+    const places = await everyFrame(page, {
+      read: () => Math.round(document.querySelector(".moments")?.scrollTop ?? 0),
+      of: null,
+      during: async () => page.evaluate((seconds) => globalThis.fakePlayer?.scrubTo(seconds), timestampOf(index)),
+      afterMs: 1800,
+    });
 
-            if (performance.now() < until) {
-              requestAnimationFrame(look);
-            } else {
-              resolve([...seen]);
-            }
-          };
-
-          look();
-        }),
-    );
-
-    await page.evaluate((seconds) => globalThis.fakePlayer?.scrubTo(seconds), timestampOf(index));
-
-    const seen = await places;
-
-    expect(seen.length).toBeGreaterThan(12);
+    expect(new Set(places).size).toBeGreaterThan(12);
     await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(index), inView: true });
   });
 }
 
-// It went dark at once, and could not be read until the white got there.
+// The text turned dark at once, and couldn't be read until the white highlight
+// reached it.
 test("the words are dark only where the white is", async ({ page }) => {
   await page.goto(`/watch/${TARGET.episode}`);
   await page.locator("aside [data-index='12']").click();
@@ -55,33 +40,24 @@ test("the words are dark only where the white is", async ({ page }) => {
   await expect(row).toHaveAttribute("data-active", "true");
   await expect(row).toHaveCSS("color", "rgb(246, 246, 247)");
 
-  // The dark copy never leaves the rows it is a copy of, mid-glide included.
-  const drift = await page.locator(".moments").evaluate(
-    async (list) =>
-      new Promise<number>((resolve) => {
-        const until = performance.now() + 700;
-        let most = 0;
-        const look = () => {
-          const real = list.querySelector("[data-active]")?.getBoundingClientRect();
-          const copy = list.querySelector("[data-current]")?.getBoundingClientRect();
+  // The dark copy must stay exactly over the rows, even while it moves.
+  const drift = await everyFrame(page, {
+    read: () => {
+      const real = document.querySelector(".moments [data-active]")?.getBoundingClientRect();
+      const copy = document.querySelector(".moments [data-current]")?.getBoundingClientRect();
 
-          most = Math.max(most, Math.abs((real?.top ?? 0) - (copy?.top ?? 99)));
+      return Math.abs((real?.top ?? 0) - (copy?.top ?? 99));
+    },
+    of: null,
+    during: async () => page.waitForTimeout(0),
+    afterMs: 700,
+  });
 
-          if (performance.now() < until) {
-            requestAnimationFrame(look);
-          } else {
-            resolve(most);
-          }
-        };
-
-        look();
-      }),
-  );
-
-  expect(drift).toBeLessThan(1);
+  expect(Math.max(...drift)).toBeLessThan(1);
 });
 
-// The list counted as only just there until the first change it saw.
+// The first change after the list appeared was treated as part of its
+// appearance, and didn't animate.
 test("the first scrub after opening an episode glides to its moment", async ({ page }) => {
   await page.goto("/watch/5");
   await page.getByRole("button", { name: "All episodes" }).click();

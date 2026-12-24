@@ -6,7 +6,7 @@ declare global {
   var clashes: Set<string> | undefined;
 }
 
-/** Notes every element animated both from CSS and from a script. */
+/** Records every element that CSS and a script animate at the same time. */
 const watchForClashes = async (page: Page) =>
   page.evaluate(() => {
     const found = new Set<string>();
@@ -37,8 +37,8 @@ const watchForClashes = async (page: Page) =>
     look();
   });
 
-// Safari runs one or the other: a CSS fade on the same element froze the
-// panel's own movement, which left it blank until the end.
+// Safari runs only one of the two. A CSS fade on the panel stopped its scripted
+// animation, and it stayed blank until the end.
 test("nothing in the stage is animated from CSS and from a script at once", async ({ page }) => {
   const all = page.getByRole("button", { name: "All episodes" }).first();
   const settled = async () => page.waitForTimeout(800);
@@ -78,8 +78,8 @@ test("nothing in the stage is animated from CSS and from a script at once", asyn
   expect(await page.evaluate(() => [...(globalThis.clashes ?? [])])).toEqual([]);
 });
 
-// Safari drew results left out of its work as nothing while the panel changed
-// width, those in sight included.
+// Safari draws elements with `content-visibility` as blank while the panel
+// changes width, even those in sight.
 test("only results well out of sight are left out of the browser's work", async ({ page }) => {
   await page.goto("/");
   await searchBox(page).fill("kyle");
@@ -107,8 +107,8 @@ test("only results well out of sight are left out of the browser's work", async 
   await expect.poll(groups).toEqual({ near: 0, far: true });
 });
 
-// Safari drew the white pill, a layer of its own, over the words of the button
-// it is behind: a blank white button.
+// Safari drew the white pill over the text of the button it sits behind,
+// leaving a blank white button.
 test("the button a white pill is behind is a layer over it", async ({ page }) => {
   await page.goto("/");
 
@@ -118,10 +118,10 @@ test("the button a white pill is behind is a layer over it", async ({ page }) =>
   await expect(years.locator("[aria-pressed='false']").first()).toHaveCSS("will-change", "auto");
 });
 
-// Left out, an episode stands in at the height it had for the wider panel. On
-// the way back up each took its own, and pushed the list along.
+// A skipped episode stands in at the height it had in the wider panel.
+// Scrolling back up, each took its real height and pushed the list.
 test("the results hold still on the way back up beside the video", async ({ page }) => {
-  // Long enough to take more lines beside the video.
+  // Long enough to wrap onto more lines beside the video.
   await page.route("**/api/v1/search?*", async (route) => {
     const at = Number(new URL(route.request().url()).searchParams.get("page") ?? 0);
     const found = searchPage("taylor", "newest", at);
@@ -139,7 +139,7 @@ test("the results hold still on the way back up beside the video", async ({ page
   const panel = page.getByRole("region", { name: "Search" });
   const groups = panel.locator(".result-group");
 
-  // Without the browser's own way of doing so, as Safari is while it glides.
+  // Turn off the browser's own correction, which Safari doesn't have.
   await panel.evaluate((element) => {
     element.style.setProperty("overflow-anchor", "none");
   });
@@ -166,7 +166,6 @@ test("the results hold still on the way back up beside the video", async ({ page
       const before = seen?.getBoundingClientRect().top ?? 0;
 
       element.scrollTop -= 200;
-      // eslint-disable-next-line no-await-in-loop -- one step after another
       await new Promise((resolve) => {
         setTimeout(resolve, 80);
       });

@@ -1,4 +1,7 @@
-/** What has gone is kept on the page this long, to be seen to go: longer than the stage takes to change shape. */
+/**
+ * How long something that is leaving stays mounted, so its exit can be seen.
+ * Longer than the stage's own animation.
+ */
 export const SEEN_TO_GO_MS = 700;
 
 export const reducedMotion = () => globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;

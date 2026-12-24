@@ -38,8 +38,8 @@ const keeps = (filter: Filter, episode: EpisodeSummary, positions: ReadonlyMap<s
   return filter === "unwatched" ? progress === undefined : progress?.finished === false;
 };
 
-// By hand: Map.groupBy isn't in the Safari of a phone from 2017, or Firefox's
-// long-lived releases, and there the whole page went with it.
+// By hand because Map.groupBy is missing before Safari 17.4, Chrome 117 and
+// Firefox 119, where using it crashed the page.
 const byYear = (episodes: EpisodeSummary[]) => {
   const years = new Map<number, EpisodeSummary[]>();
 
@@ -110,7 +110,8 @@ export const EpisodesPanel = ({ shown, playing }: EpisodesPanelProps) => {
     listKey: `${filter}:${listed.map(([value]) => value).join(",")}`,
   });
 
-  // The first time it opens, on the episode playing, if that is out of sight.
+  // The first time it opens, scroll to the episode that is playing if it is out
+  // of sight.
   const loaded = episodes !== undefined;
 
   useListScroll(panelRef, loaded);
@@ -163,7 +164,8 @@ export const EpisodesPanel = ({ shown, playing }: EpisodesPanelProps) => {
           state: playFrom(episodeNumber),
         });
 
-        // The card went with the list: carry on from what it opened.
+        // The focused card is gone with the list, so move focus to what it
+        // opened.
         if (byKeyboard) {
           document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
         }

@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 
-/** The value, and for a moment after it is gone, so that it can be seen to go. */
+/**
+ * Returns the value, and keeps returning it for `lingersMs` after it is gone,
+ * so its exit can be seen.
+ */
 export const useLinger = <T>(value: T | undefined, lingersMs: number) => {
   const [last, setLast] = useState(value);
 

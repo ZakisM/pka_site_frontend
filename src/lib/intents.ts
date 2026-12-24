@@ -53,8 +53,6 @@ const loadSpent = () => {
 
 const spent = loadSpent();
 
-export const isSpent = (id: string) => spent.has(id);
-
 /** Marks a request as acted on; true if it had not been already. */
 export const spend = (id: string) => {
   if (spent.has(id)) {

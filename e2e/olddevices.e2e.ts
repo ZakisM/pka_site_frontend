@@ -1,8 +1,8 @@
 import { expect, openEpisodes, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
-// Not in Safari before 17.4, nor in Firefox 115, and used once: every page came
-// down a few seconds after it opened.
+// Safari before 17.4 and Firefox 115 don't have these. The app used one of
+// them, and every page crashed a few seconds after opening.
 test("a browser from a few years ago lists the episodes", async ({ page }) => {
   await page.addInitScript(() => {
     for (const [owner, name] of [

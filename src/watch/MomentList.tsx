@@ -8,14 +8,13 @@ import { showVideo } from "@/lib/layout";
 import { useFollowOnPage } from "./useFollowOnPage";
 import { useRef } from "react";
 
-const NO_TERMS: string[] = [];
 const none = () => false;
 
 interface MomentListProps {
   events: PkaEvent[];
   activeIndex: number;
   // What is searched for, picked out in the rows.
-  terms?: string[];
+  terms: string[];
   shown?: boolean;
   hiddenWhenStacked?: (index: number) => boolean;
   // Changes with which rows are listed.
@@ -31,7 +30,7 @@ const seek = (seconds: number) => {
 export const MomentList = ({
   events,
   activeIndex,
-  terms = NO_TERMS,
+  terms,
   shown = true,
   hiddenWhenStacked = none,
   layoutKey = "",

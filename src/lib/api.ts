@@ -9,6 +9,9 @@ export class HTTPError extends Error {
   }
 }
 
+/** Whether what was asked for doesn't exist, rather than the API being down. (An episode that isn't a number is a 400.) */
+export const isMissing = (error: unknown) => error instanceof HTTPError && [400, 404].includes(error.response.status);
+
 // The API couldn't be reached, didn't answer in time, or answered with
 // something other than JSON (the SPA's HTML while the backend is down).
 // Marked here because every browser words these failures differently.
@@ -24,7 +27,7 @@ const unreachableError = (cause: unknown) => {
 
 export const isUnreachable = (error: Error) => error.name === UNREACHABLE;
 
-// Long enough for a slow connection to get the first byte of the episode list;
+// Long enough for a slow connection to get the first byte of the episode list.
 // A request with no answer by then has stalled, and React Query retries it.
 const RESPONSE_TIMEOUT_MS = 30_000;
 

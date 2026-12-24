@@ -1,4 +1,4 @@
-/** The elements of the stage that move as it changes shape. Null until all are there. */
+/** The elements of the stage that move as it changes shape. Null until all of them exist. */
 export const partsOf = (stage: HTMLElement) => {
   const part = (name: string) => stage.querySelector<HTMLElement>(`.${name}`);
   const video = part("stage-video");

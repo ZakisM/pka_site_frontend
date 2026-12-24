@@ -4,26 +4,27 @@ import { memo, useSyncExternalStore } from "react";
 import type { EpisodeSummary } from "@/lib/api";
 import { Thumbnail } from "@/ui/Thumbnail";
 import { opening } from "@/lib/opening";
+import { opensElsewhere } from "@/lib/events";
 import { useEpisodeProgress } from "@/player/useEpisodeProgress";
 
 interface EpisodeCardProps {
   episode: EpisodeSummary;
   playing: boolean;
   onOpen: (episodeNumber: number, card: HTMLElement) => void;
-  // Says how much is left, rather than how long it is.
+  // Show how much is left instead of the length.
   resume?: boolean;
 }
 
 /**
- * Opening it resumes where it was left, its picture flying to the player. A
- * plain link: the router's own each watch the address, and hundreds of them
- * rendering on every navigation stalled the panel mid-animation.
+ * Opening a card resumes the episode where it was left. It is a plain link
+ * because each router `Link` subscribes to the address, and hundreds of them
+ * rendering on every navigation stalled the panel's animation.
  */
 const Card = ({ episode, playing, onOpen, resume = false }: EpisodeCardProps) => {
   const progress = useEpisodeProgress(episode);
   const loading = useSyncExternalStore(opening.subscribe, () => opening.get() === episode.episodeNumber);
   const watched = progress?.finished === true;
-  // In place of how long it is.
+  // Shown instead of the length.
   const finished = watched ? "Watched" : undefined;
   const left = resume && progress ? `${formatDuration(episode.lengthSeconds - progress.position)} left` : undefined;
   const status = playing ? "Playing" : (left ?? finished);
@@ -40,7 +41,7 @@ const Card = ({ episode, playing, onOpen, resume = false }: EpisodeCardProps) =>
       className="episode-card press group/card min-w-0 flex-col rounded-[14px] p-2 pb-3 hover:bg-white/11 aria-busy:bg-white/11 data-playing:bg-white data-playing:text-on-white"
       onClick={(event) => {
         // Left to the browser: opening it in a tab or window of its own.
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        if (opensElsewhere(event)) {
           return;
         }
 
@@ -67,7 +68,8 @@ const Card = ({ episode, playing, onOpen, resume = false }: EpisodeCardProps) =>
   );
 };
 
-// Hundreds are listed, and most changes to the list touch a few of them.
+// Memoised because hundreds are listed, and most changes to the list touch only
+// a few.
 export const EpisodeCard = memo(Card);
 
 export const EpisodeCardSkeleton = () => (

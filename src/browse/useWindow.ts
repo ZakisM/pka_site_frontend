@@ -2,23 +2,27 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { isStacked } from "@/lib/layout";
 import { measureWall } from "@/lib/wall";
+import { onScroll } from "@/lib/events";
 
-// Ready this far beyond what shows, above and below: the browser scrolls
-// without waiting for the page, and shows a gap where it gets ahead of it.
+// Render this far beyond the view, above and below. The browser scrolls without
+// waiting for JavaScript, and shows a gap if it gets past the rendered cards.
 const AHEAD_PX = 1600;
-// A list just shown has what is seen first, and as much more in each frame after.
+// A list that has just opened renders little more than the view, then grows by
+// STEP_PX a frame, so that opening it never drops frames.
 const FIRST_PX = 100;
 const STEP_PX = 250;
-// Moved further than this in a frame, it is somewhere else, not scrolled to.
+// Moving further than this in one frame is a jump, not a scroll.
 const JUMP_PX = 3000;
-// The years, over the top of the list.
+// The height of the bar of years that covers the top of the list.
 const BAR_PX = 100;
-// Further the way it is being scrolled, by how much it moved in the last frame.
+// Render further ahead in the direction of a scroll, by this many times the
+// distance of the last frame.
 const AHEAD_PER_PX = 5;
 const FURTHEST_PX = 4000;
 
 interface Span {
-  // Cards from one to before the other, and the rows left out above them.
+  // The first card, the one after the last, and the number of rows skipped
+  // above them.
   start: number;
   end: number;
   skipped: number;
@@ -33,13 +37,13 @@ const spanOf = (
 ): Span | null => {
   const { top, columns, rows, step } = measureWall(wall, count);
 
-  // Not laid out: leave what there is.
+  // Not laid out (hidden): keep the cards there are.
   if (step <= 0 || panel.offsetWidth === 0) {
     return null;
   }
 
   const seen = isStacked() ? { top: 0, bottom: globalThis.innerHeight } : panel.getBoundingClientRect();
-  // A wall moving down is a list scrolled up.
+  // The wall moving down means the list was scrolled up.
   const above = ahead + Math.min(FURTHEST_PX, Math.max(0, movedBy * AHEAD_PER_PX));
   const below = ahead + Math.min(FURTHEST_PX, Math.max(0, -movedBy * AHEAD_PER_PX));
   const first = Math.max(0, Math.floor((seen.top - above - top) / step));
@@ -48,7 +52,8 @@ const spanOf = (
   return last <= first ? NONE : { start: first * columns, end: Math.min(count, last * columns), skipped: first };
 };
 
-// Focus left on the panel: Tab goes on from what is in sight, not from its top.
+// When focus has fallen back to the panel, Tab continues from the first card in
+// sight rather than from the top.
 const tabIntoView = (event: KeyboardEvent) => {
   const panel = event.currentTarget;
 
@@ -70,14 +75,15 @@ const tabIntoView = (event: KeyboardEvent) => {
 };
 
 const waiting = new Set<() => (() => void) | null>();
-// Those with more to have in the next frame.
+// Walls that still have more to render in the next frame.
 const growing = new Set<() => (() => void) | null>();
 let frame = 0;
 
 /**
- * Every year's cards are worked out together, all measured before any changes,
- * and are in the page before the frame that scrolled is drawn: a scroll is
- * heard of before that frame's animation callbacks.
+ * Updates every year in one go: all are measured before any is changed, so the
+ * page is laid out once. The new cards are in the page before the scrolled
+ * frame is painted, because scroll events fire before that frame's animation
+ * callbacks.
  */
 const flush = () => {
   frame = 0;
@@ -108,7 +114,8 @@ const flush = () => {
     }
   });
 
-  // The keys go on scrolling the list once the card they started from has gone.
+  // The focused card was removed: focus the panel, so the keys go on scrolling
+  // it.
   if (panel && focused?.isConnected === false) {
     panel.focus({ preventScroll: true });
     panel.addEventListener("keydown", tabIntoView);
@@ -116,8 +123,9 @@ const flush = () => {
 };
 
 /**
- * Which of a year's cards there are: those near the screen. Hundreds of them
- * cost time whenever the panel opens, closes or is filtered, seen or not.
+ * Picks which of a year's cards to render: those near the screen. Hundreds of
+ * cards cost time whenever the panel opens, closes or is filtered, even out of
+ * sight.
  */
 export const useWindow = (count: number) => {
   const wallRef = useRef<HTMLDivElement | null>(null);
@@ -125,7 +133,8 @@ export const useWindow = (count: number) => {
 
   useLayoutEffect(() => {
     const wall = wallRef.current;
-    // Not by a ref of the panel's own, which has yet to be set when it is new too.
+    // Found from the wall, because the panel's own ref isn't set yet when both
+    // mount together.
     const panel = wall?.closest<HTMLElement>(".panel-browse");
 
     if (!wall || !panel) {
@@ -172,16 +181,13 @@ export const useWindow = (count: number) => {
     measure()?.();
     observer.observe(wall);
     observer.observe(panel);
-    // The panel, or the page when stacked.
-    panel.addEventListener("scroll", update, { passive: true });
-    globalThis.addEventListener("scroll", update, { passive: true });
+    const stop = onScroll(panel, update);
 
     return () => {
       waiting.delete(measure);
       growing.delete(measure);
       observer.disconnect();
-      panel.removeEventListener("scroll", update);
-      globalThis.removeEventListener("scroll", update);
+      stop();
     };
   }, [count]);
 

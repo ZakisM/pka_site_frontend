@@ -3,6 +3,7 @@ import { Info } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { SearchField } from "@/search/SearchField";
 import { Wordmark } from "./Wordmark";
+import { opensElsewhere } from "@/lib/events";
 import { resetHome } from "@/lib/panels";
 
 const NAV = "nav-button mobile:hidden";
@@ -20,8 +21,8 @@ export const AppHeader = () => (
         aria-label="PKA Index home"
         className="press flex h-11 min-w-11 shrink-0 items-center rounded-lg"
         onClick={(event) => {
-          // Left alone when it is opening a tab of its own.
-          if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+          // Not when the click opens a new tab.
+          if (!opensElsewhere(event)) {
             resetHome();
           }
         }}

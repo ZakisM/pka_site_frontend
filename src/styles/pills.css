@@ -1,0 +1,49 @@
+/* ui/PillGroup: choices in a row, with a white pill that slides to the picked one. */
+
+@layer components {
+  /* Animating the pill's width would need the main
+     thread, which is busy with what was picked. Instead, an outer box clips
+     everything before the pill's start, and a white box inside it ends where the
+     pill does. Both only translate. */
+  .pill-track {
+    position: absolute;
+    left: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .pill-start,
+  .pill-end {
+    position: absolute;
+    inset-block: 0;
+    width: 1000px;
+    transition: transform 0.4s var(--ease-stage);
+    will-change: transform;
+  }
+
+  .pill-start {
+    left: 0;
+    overflow: hidden;
+    border-radius: 10px 0 0 10px;
+  }
+
+  .pill-end {
+    right: 100%;
+    border-radius: 0 10px 10px 0;
+    background: #fff;
+  }
+
+  /* Always as wide as its bold form, so that picking it moves nothing. */
+  .pill-label {
+    display: inline-grid;
+    justify-items: center;
+  }
+
+  .pill-label::after {
+    content: attr(data-label) / "";
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 600;
+  }
+}

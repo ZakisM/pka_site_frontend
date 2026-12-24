@@ -27,8 +27,8 @@ import { useSearch } from "@tanstack/react-router";
 import { useStageMotion } from "./useStageMotion";
 import { useStore } from "@/lib/store";
 
-// Esc closes the panel from anywhere. The search box and the moment filter
-// answer their own Esc, and mark it handled.
+// Esc closes the panel from anywhere. The search box handles its own Esc, and
+// marks it as handled.
 const useEscape = (panel: ReturnType<typeof usePanel>) => {
   const closeSearch = useCloseSearch();
   const toggleBrowse = useToggleBrowse();
@@ -64,8 +64,9 @@ interface StageProps {
 }
 
 /**
- * The video, and one panel beside it (below it when stacked) that changes
- * shape for what it holds: the episode's moments, search or every episode. The video makes room for it and never leaves the page. Nothing is
+ * The video, and one panel beside it (below it when stacked) holding the
+ * episode's moments, search or every episode. The panel changes size for what
+ * it holds, and the video makes room without ever leaving the page. Nothing is
  * drawn over the player: YouTube's own controls are the only chrome inside it.
  */
 export const Stage = ({ episode, home, urlTimestamp }: StageProps) => {
@@ -130,18 +131,18 @@ export const Stage = ({ episode, home, urlTimestamp }: StageProps) => {
   const resultsShown = panel === "search" && tab === "results";
   const momentsShown = panel === "moments" || (panel === "search" && tab === "episode");
 
-  // Kept once opened, so it reopens at once and where it was left.
+  // Stays mounted once opened, so it reopens at once where it was left.
   const [browsed, setBrowsed] = useState(panel === "browse");
 
   if (panel === "browse" && !browsed) {
     setBrowsed(true);
   }
 
-  // Likewise what is under the video, which goes and comes back with it.
+  // The same for what is under the video, which leaves and returns with it.
   const relatedOpened = useOnce(!wide);
   const lastQuery = useLinger(query, SEEN_TO_GO_MS);
 
-  // Made ready while nothing else is going on, so that it opens at once.
+  // Rendered ahead of time while the page is idle, so that it opens at once.
   useEffect(() => {
     const timer = setTimeout(() => setBrowsed(true), READY_MS);
 
@@ -157,7 +158,7 @@ export const Stage = ({ episode, home, urlTimestamp }: StageProps) => {
     <>
       <Ambient videoId={videoId} fraction={started ? position / lengthSeconds : undefined} />
       <div className="stage-box">
-        <main ref={stageRef} className="stage" data-panel={shape}>
+        <main ref={stageRef} className="stage" data-panel={shape} data-wide={wide || undefined}>
           <div className="stage-video">
             <div className="stage-frame">
               <span aria-hidden className="stage-shadow" />

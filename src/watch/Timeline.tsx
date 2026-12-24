@@ -11,7 +11,7 @@ interface TimelineProps {
   shown: boolean;
 }
 
-/** Every moment again, under the video, while something else has the panel. */
+/** Every moment again, under the video, while the panel shows something else. */
 export const Timeline = ({ episodeNumber, events, activeIndex, terms, shown }: TimelineProps) => {
   const kept = useLinger(shown ? true : undefined, SEEN_TO_GO_MS);
 
@@ -20,7 +20,7 @@ export const Timeline = ({ episodeNumber, events, activeIndex, terms, shown }: T
     events.length > 0 && (
       <section
         aria-label="Timeline"
-        // Out of sight, but for being seen to go (stage/barSwap).
+        // Hidden once its exit animation has run (stage/barSwap).
         data-gone={shown ? undefined : true}
         inert={!shown}
         className="timeline glass panel-in mobile:hidden"

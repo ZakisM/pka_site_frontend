@@ -18,10 +18,13 @@ interface YearWallProps {
   onOpen: (episodeNumber: number, card: HTMLElement) => void;
 }
 
-// As many as .episode-wall ever has.
+// The most columns .episode-wall has at any width.
 const MOST_COLUMNS = 7;
 
-/** The rows it takes at each number of columns: CSS picks one, as Chrome before 125 can't round up. */
+/**
+ * The number of rows for each number of columns, for CSS to pick from. CSS
+ * can't work it out: Chrome before 125 has no round().
+ */
 const rowsOf = (count: number) =>
   Object.fromEntries(
     Array.from({ length: MOST_COLUMNS }, (_, index) => [`--rows-${index + 1}`, Math.ceil(count / (index + 1))]),

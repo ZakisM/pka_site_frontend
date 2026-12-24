@@ -29,7 +29,7 @@ const reopen = async (page: Page) => {
   await searchBox(page).click();
   await expect(page).toHaveURL(/q=kyle/u);
   await expect(panel(page)).toBeVisible();
-  // Past the router's own restoring, and the panel's movement.
+  // Wait for the router's scroll restoration and the panel's animation.
   await page.waitForTimeout(700);
 };
 const type = async (page: Page, words: string) => {
@@ -54,7 +54,7 @@ test("closed and opened again, a search is where it was left", async ({ page }) 
   await reopen(page);
   expect(await first(page)).toEqual(left);
 
-  // At once, before the results have left the page.
+  // Closed at once, before the results have finished arriving.
   await close(page);
   await reopen(page);
   expect(await first(page)).toEqual(left);
@@ -157,7 +157,8 @@ test("opened over another episode, a search is where it was left", async ({ page
 test("a click opens the search again, and Enter does nothing", async ({ page }) => {
   await scrollTo(page, 900);
 
-  // Open already, across the page and then beside the video: left as it is.
+  // The results are already open, first at full width and then beside the
+  // video: clicking the box changes nothing.
   await searchBox(page).click();
   await searchBox(page).press("Enter");
   await page.waitForTimeout(300);
@@ -177,7 +178,7 @@ test("a click opens the search again, and Enter does nothing", async ({ page }) 
   await searchBox(page).click();
   await expect(page).toHaveURL(/q=kyle/u);
 
-  // Cleared, there is nothing to open until something is typed, however fast.
+  // With the box empty, there is nothing to reopen until something is typed.
   await close(page);
   await page.getByRole("button", { name: "Clear search" }).click();
   await searchBox(page).click();
@@ -191,8 +192,8 @@ test("a click opens the search again, and Enter does nothing", async ({ page }) 
   await expect(page).toHaveURL(/q=taylor/u);
 });
 
-// The video scrolls away there, and its place far above the screen was taken
-// for where the results begin.
+// The video scrolls away with the page there, and its position above the screen
+// was used as the top of the results.
 test("a very short screen goes back to where the results were left too", async ({ page }) => {
   await page.setViewportSize({ width: 600, height: 320 });
 

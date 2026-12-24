@@ -1,60 +1,36 @@
+import { everyFrame, fades, onlyFades, opacityWhile } from "./frames";
 import { expect, openEpisodes, searchBox, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 type Layer = "list" | "search" | "moments";
 
-declare global {
-  var panelSeen: Record<Layer, number>[] | undefined;
-}
+/** How visible each thing in the panel is, frame by frame. */
+const watch = async (page: Page, during: () => Promise<unknown>) =>
+  everyFrame(page, {
+    read: (layers) => {
+      const shown = (selector: string) => {
+        const layer = document.querySelector(`.panel-slide > ${selector}`);
+        const style = layer && getComputedStyle(layer);
 
-/** How much of each thing in the panel shows, frame by frame, while `act` and what follows it goes on. */
-const watch = async (page: Page, act: () => Promise<void>) => {
-  await page.evaluate(() => {
-    const seen: Record<Layer, number>[] = [];
-    const started = performance.now();
-    // It runs in the page, where nothing out here is.
-    // eslint-disable-next-line unicorn/consistent-function-scoping
-    const shown = (selector: string) => {
-      const layer = document.querySelector(`.panel-slide > ${selector}`);
-      const style = layer && getComputedStyle(layer);
+        return style?.visibility === "visible" ? Number(style.opacity) : 0;
+      };
 
-      return style?.visibility === "visible" ? Number(style.opacity) : 0;
-    };
-    const look = () => {
-      seen.push({
-        list: shown(".panel-browse"),
-        search: shown("[aria-label='Search']"),
-        moments: shown(".panel-layer"),
-      });
-
-      if (performance.now() - started < 1400) {
-        requestAnimationFrame(look);
-      }
-    };
-
-    globalThis.panelSeen = seen;
-    requestAnimationFrame(look);
+      return { list: shown(layers.list), search: shown(layers.search), moments: shown(layers.moments) };
+    },
+    of: { list: ".panel-browse", search: "[aria-label='Search']", moments: ".panel-layer" },
+    during,
+    afterMs: 1500,
   });
-  await act();
-  await page.waitForTimeout(1500);
-
-  return page.evaluate(() => globalThis.panelSeen ?? []);
-};
 
 const expectToGo = (seen: Record<Layer, number>[], layer: Layer) => {
   const shown = seen.map((frame) => frame[layer]);
 
   expect(shown[0], `${layer} was there`).toBe(1);
   expect(shown.at(-1), `${layer} has gone`).toBe(0);
-  expect(
-    shown.some((opacity) => opacity > 0.05 && opacity < 0.95),
-    `${layer} fades`,
-  ).toBe(true);
-  // It came back in full once its own fade was over, until everything else was.
-  expect(
-    shown.every((opacity, frame) => frame === 0 || opacity <= (shown[frame - 1] ?? 1) + 0.01),
-    `${layer} doesn't come back`,
-  ).toBe(true);
+  expect(fades(shown), `${layer} fades`).toBe(true);
+  // It reappeared after its own fade had ended, until the rest of the change
+  // was over.
+  expect(onlyFades(shown), `${layer} doesn't come back`).toBe(true);
 };
 
 const all = async (page: Page) => page.getByRole("button", { name: "All episodes" }).first().click();
@@ -92,9 +68,7 @@ for (const [name, before, act, layer] of changes) {
     await expect(page.locator("aside [data-index='0']")).toBeVisible();
 
     for (const step of before) {
-      // eslint-disable-next-line no-await-in-loop -- one after another
       await step(page);
-      // eslint-disable-next-line no-await-in-loop -- one after another
       await page.waitForTimeout(800);
     }
 
@@ -108,9 +82,7 @@ test("changing tabs and panels faster than they move leaves the right one in ful
   await page.waitForTimeout(700);
 
   for (const name of ["Now playing", "Results", "Now playing", "Results", "Now playing"]) {
-    // eslint-disable-next-line no-await-in-loop -- one after another
     await tab(name)(page);
-    // eslint-disable-next-line no-await-in-loop -- one after another
     await page.waitForTimeout(40);
   }
 
@@ -134,28 +106,18 @@ test("changing tabs and panels faster than they move leaves the right one in ful
   await expect(page.locator("[data-leaving]")).toHaveCount(0);
 });
 
-// Each was there in one frame and gone in the next.
+// The row and the title disappeared in a single frame.
 test("what is under the video fades out as a wide panel closes", async ({ page }) => {
   await page.goto("/watch/12");
   await all(page);
   await page.waitForTimeout(900);
-  await page.evaluate(() => {
-    const noted: number[] = [];
 
-    const look = () => {
-      const timeline = document.querySelector(".timeline");
-
-      noted.push(timeline ? Number(getComputedStyle(timeline).opacity) : 0);
-      requestAnimationFrame(look);
-    };
-
-    globalThis.noted = noted;
-    requestAnimationFrame(look);
+  const seen = await opacityWhile(page, ".timeline", async () => {
+    await all(page);
+    // A copy of the old title fades out over the new one.
+    await expect(page.locator(".episode-bar[data-was]")).toBeAttached();
   });
-  await all(page);
-  // The title as it was, over the one that is coming.
-  await expect(page.locator(".episode-bar[data-was]")).toBeAttached();
-  await page.waitForTimeout(900);
-  expect(await page.evaluate(() => globalThis.noted?.some((opacity) => opacity > 0.05 && opacity < 0.95))).toBe(true);
+
+  expect(fades(seen)).toBe(true);
   await expect(page.locator(".timeline, .episode-bar[data-was]")).toHaveCount(0);
 });

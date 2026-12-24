@@ -6,9 +6,9 @@ import { scrollerOf } from "@/lib/layout";
 const currentListing = () => ({ filter: episodeFilter.get(), positions: currentPositions() });
 
 /**
- * What the episode list goes by: the filter, and the positions as they were
- * when the list opened or the filter changed. An episode doesn't leave the
- * list, or join it, while it plays beside it.
+ * What the episode list is filtered by: the filter, and the watch positions as
+ * they were when the list opened or the filter changed. An episode must not
+ * leave or join the list because it is playing beside it.
  */
 export const useListing = (panelRef: React.RefObject<HTMLDivElement | null>, shown: boolean) => {
   const [listing, setListing] = useState(currentListing);
@@ -23,8 +23,8 @@ export const useListing = (panelRef: React.RefObject<HTMLDivElement | null>, sho
     }
   }
 
-  // The filter's pill sets off first, and the list follows when it is ready.
-  // Picking again meanwhile drops what was being done for the last.
+  // The filter's pill moves first, and the list follows when it has rendered.
+  // Picking another filter meanwhile abandons that render.
   useEffect(() => {
     let frame = 0;
     const unsubscribe = episodeFilter.subscribe(() => {
@@ -42,7 +42,7 @@ export const useListing = (panelRef: React.RefObject<HTMLDivElement | null>, sho
     };
   }, []);
 
-  // A list just picked starts from its top.
+  // A newly filtered list starts from its top.
   useLayoutEffect(() => {
     if (pickedRef.current && panelRef.current) {
       scrollerOf(panelRef.current).scrollTop = 0;

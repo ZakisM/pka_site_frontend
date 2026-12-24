@@ -16,7 +16,7 @@ import { searchSort } from "./searchState";
 import { searchTerms } from "@/lib/searchTerms";
 import { useHitKeys } from "./useHitKeys";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useSentinel } from "@/lib/hooks";
+import { useSentinel } from "./useSentinel";
 import { useStageShape } from "@/lib/panels";
 import { useStore } from "@/lib/store";
 
@@ -67,14 +67,15 @@ const ResultsBar = ({ query, totals, updating }: ResultsBarProps) => (
       options={SORTS}
       value={useStore(searchSort)}
       onChange={(sort) => {
-        // In another order, it starts from its top.
+        // Sorted differently, the results start from the top.
         forgetPlace(query);
         searchSort.set(sort);
       }}
       boxed
       className="ml-auto @max-[640px]/results:order-last mobile:ml-0 mobile:w-[calc(100%-8px)] mobile:max-w-[420px]"
     />
-    {/* Beside the video, it is with the tabs. */}
+    {/* When the results are beside the video, the close button is with the tabs
+        instead. */}
     {useStageShape() === "search" && <CloseSearch />}
   </div>
 );
@@ -160,10 +161,10 @@ export const SearchResults = ({ query, scrollRoot, playingEpisode, playing }: Se
     showVideo();
   }, []);
 
-  // The results are laid out again as they move over for the video: the one
-  // picked stays where it was on screen, or has been scrolled to since.
+  // Playing a result moves the results beside the video, which lays them out
+  // again. Keep the picked one where it was on screen, unless the viewer has
+  // scrolled.
   const shape = useStageShape();
-  // eslint-disable-next-line react/hook-use-state -- as it was at first, for good: nothing sets it
   const [openedAs] = useState(shape);
   const pickedAtRef = useRef<{ element: Element; offset: number } | null>(null);
 
@@ -177,7 +178,8 @@ export const SearchResults = ({ query, scrollRoot, playingEpisode, playing }: Se
     }
 
     if (isStacked()) {
-      // Moved down by the tabs over it, perhaps under the bar at the bottom.
+      // The tabs that appear above the results push it down, perhaps behind the
+      // bar at the bottom.
       picked.element.scrollIntoView({ block: "nearest", behavior: "instant" });
     } else {
       const scroller = scrollerOf(scrollRoot.current);

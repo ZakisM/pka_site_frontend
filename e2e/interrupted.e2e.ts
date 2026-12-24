@@ -48,7 +48,7 @@ test("with the episode's own tab open, Enter plays no result out of sight", asyn
   await page.locator("[data-hit]").nth(1).click();
   await page.getByRole("button", { name: "Now playing" }).click();
 
-  const { url } = { url: page.url() };
+  const url = page.url();
 
   await searchBox(page).focus();
   await page.keyboard.press("ArrowDown");
@@ -94,4 +94,50 @@ test("a link to a moment leaves the saved place alone until it plays", async ({ 
   await page.goto("/watch/12?timestamp=1000000000");
   await expect.poll(async () => playback(page)).toEqual({ state: 5, time: 5418 });
   expect(await saved()).toBe("5418");
+});
+
+// Without this it jumped to where the last change would have ended, and only
+// then turned back.
+test("closed while it is still opening, the panel turns back from where it is", async ({ page }) => {
+  await page.goto("/watch/12");
+  await expect(page.locator("aside [data-index='0']")).toBeVisible();
+  await page.waitForTimeout(500);
+
+  const toggle = page.getByRole("button", { name: "All episodes" }).first();
+  const [settled = 0, stoppedAt = 0, from = 0] = await toggle.evaluate(async (button) => {
+    const glass = document.querySelector(".panel-glass");
+    const left = () => glass?.getBoundingClientRect().left ?? 0;
+    const frame = async () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      });
+    const places = [left()];
+    const seen = new Set<Animation>();
+    const begun = () =>
+      glass?.getAnimations().find((animation) => !seen.has(animation) && animation.playState === "running");
+
+    // Both ways, held still part of the way through and then at the start.
+    for (const heldAt of [150, 0]) {
+      if (button instanceof HTMLElement) {
+        button.click();
+      }
+
+      while (!begun()) {
+        await frame();
+      }
+
+      for (const animation of document.getAnimations()) {
+        animation.pause();
+        animation.currentTime = heldAt;
+        seen.add(animation);
+      }
+
+      places.push(left());
+    }
+
+    return places;
+  });
+
+  expect(Math.abs(stoppedAt - settled)).toBeGreaterThan(40);
+  expect(Math.abs(from - stoppedAt)).toBeLessThanOrEqual(2);
 });

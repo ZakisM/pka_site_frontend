@@ -83,7 +83,7 @@ test("Enter opens an episode when only its title matches", async ({ page }) => {
 
   await box.fill("number 14");
   await expect(page.locator("[data-hit]")).toHaveCount(1);
-  // By itself it plays nothing: the first result came as a surprise.
+  // Enter by itself used to play the first result, which nobody expected.
   await box.press("Enter");
   await page.waitForTimeout(300);
   await expect(page).toHaveURL("/?q=number+14");

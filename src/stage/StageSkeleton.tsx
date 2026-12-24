@@ -22,7 +22,7 @@ const RowsSkeleton = () => (
  */
 export const StageSkeleton = ({ panel }: { panel: "moments" | "browse" | "search" }) => (
   <div className="stage-box">
-    <main className="stage" data-panel={panel}>
+    <main className="stage" data-panel={panel} data-wide={panel === "moments" ? undefined : true}>
       <div className="stage-video">
         <div className="stage-frame" />
       </div>

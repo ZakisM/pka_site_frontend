@@ -1,4 +1,4 @@
-import { answer, videoIdOf } from "./archive";
+import { answer, summaryOf, videoIdOf } from "./archive";
 import { test as base, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
@@ -13,9 +13,9 @@ declare global {
         loadVideoById: (id: string, seconds: number) => void;
       }
     | undefined;
-  // YouTube's script came, but its player never says it is ready.
+  // Set to have the fake player load but never report that it is ready.
   var playerHeld: boolean | undefined;
-  // What a test noted down as it happened.
+  // Whatever a test records from inside the page.
   var noted: number[] | undefined;
 }
 
@@ -116,7 +116,6 @@ const installFakeYouTube = () => {
       return { video_id: this.videoId };
     }
 
-    // eslint-disable-next-line class-methods-use-this
     public destroy() {
       // Nothing to tear down: there is no iframe.
     }
@@ -217,14 +216,16 @@ export { COLD_OPEN, SOURCE, TARGET, clock, timestampOf, videoIdOf, yearOf } from
 
 export const searchBox = (page: Page) => page.getByRole("textbox", { name: "Search every episode and moment" });
 
-// The episode list's cards.
-// The years' own, not Continue watching's.
+// Cards in the episode list, not those under Continue watching.
 export const cardsOf = (page: Page) =>
   page
     .getByRole("region", { name: "All episodes" })
     .locator("section:not([aria-label='Continue watching'], [hidden]) a[href^='/watch/']:not([hidden])");
 
-/** How many episodes the list has, whether or not their cards are near enough to the screen to be there. */
+/**
+ * Checks how many episodes are listed. Counts them all, although only the cards
+ * near the screen exist.
+ */
 export const expectListed = async (page: Page, count: number) => {
   await expect
     .poll(async () =>
@@ -251,3 +252,21 @@ export const openEpisodes = async (page: Page) => {
     await button.click();
   }
 };
+
+/** An archive of `count` episodes, for a list far longer than the screen. */
+export const serveEpisodes = async (page: Page, count: number) =>
+  page.route("**/api/v1/episodes", async (route) =>
+    route.fulfill({ json: { code: 200, data: Array.from({ length: count }, (_, index) => summaryOf(count - index)) } }),
+  );
+
+/** Thumbnails, which otherwise never load: the same red one for every episode, while `up`. */
+export const servePictures = async (page: Page, up = () => true) =>
+  page.route("https://i.ytimg.com/**", async (route) =>
+    up()
+      ? route.fulfill({
+          contentType: "image/svg+xml",
+          headers: { "access-control-allow-origin": "*" },
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="red"/></svg>',
+        })
+      : route.abort(),
+  );

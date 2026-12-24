@@ -1,0 +1,79 @@
+/* What shows while something loads (ui/Loaders). */
+
+@layer components {
+  .pka-scan {
+    position: relative;
+    height: 2px;
+    overflow: hidden;
+    background: rgb(255 255 255 / 0.1);
+  }
+
+  .pka-scan::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 38%;
+    background: rgb(255 255 255 / 0.9);
+    animation: pka-scan 1.15s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+
+  .spinner {
+    display: block;
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid rgb(255 255 255 / 0.16);
+    border-top-color: rgb(255 255 255 / 0.92);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  /* Skeletons hold the real positions, so nothing jumps when the data lands. Give
+     each an explicit size, and stagger rows with --d. */
+  .pka-sk {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    background: rgb(255 255 255 / 0.1);
+  }
+
+  .pka-sk--soft {
+    background: rgb(255 255 255 / 0.06);
+  }
+
+  .pka-sk::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(242 241 240 / 0.07), transparent);
+    animation: pka-sweep 1.5s ease-in-out infinite;
+    animation-delay: var(--d, 0s);
+  }
+}
+
+@keyframes pka-scan {
+  0% {
+    left: -38%;
+  }
+
+  100% {
+    left: 100%;
+  }
+}
+
+@keyframes pka-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(400%);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}

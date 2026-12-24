@@ -7,12 +7,12 @@ import { displayTitle } from "@/lib/titles";
 import { playFrom } from "@/lib/intents";
 import { useQuery } from "@tanstack/react-query";
 
-// Fills the rows whether there are two across or three.
+// Fills whole rows with either two or three columns.
 const COUNT = 6;
 
 interface Suggestion {
   episode: EpisodeSummary;
-  // The moment in it, or the episode as a whole.
+  // The moment in that episode, or nothing for the episode as a whole.
   moment?: { timestamp: number; description: string };
 }
 
@@ -52,13 +52,13 @@ interface RelatedMomentsProps {
   episodeNumber: number;
   // The moment now playing, if one is.
   moment: PkaEvent | undefined;
-  // Out of sight, for a panel that needs its place.
+  // Hidden, because a wide panel needs the room.
   away: boolean;
 }
 
 /**
- * What to watch from here: the moment now playing, wherever else it came up,
- * and then the episodes around this one, so there are always as many.
+ * What to watch next: other episodes where the playing moment's subject came
+ * up, topped up with neighbouring episodes so there are always the same number.
  */
 export const RelatedMoments = ({ episodeNumber, moment, away }: RelatedMomentsProps) => {
   const { data: related = [] } = useQuery(relatedQuery(episodeNumber, moment?.timestamp));

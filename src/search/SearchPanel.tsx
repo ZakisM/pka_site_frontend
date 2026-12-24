@@ -2,6 +2,7 @@ import { goToPlace, recordPlace } from "./resultsPlace";
 import { useLayoutEffect, useRef } from "react";
 import { Scrollbar } from "@/ui/Scrollbar";
 import { SearchResults } from "./SearchResults";
+import { onScroll } from "@/lib/events";
 import { searchSort } from "./searchState";
 import { useStore } from "@/lib/store";
 
@@ -30,23 +31,14 @@ export const SearchPanel = ({ query, shown, playingEpisode, playing }: SearchPan
   useLayoutEffect(() => {
     const panel = panelRef.current;
 
-    // Away behind the episode's own tab, it has no place to keep.
+    // Hidden behind the episode's own tab: there is no place to keep.
     if (!panel || !shown) {
       return;
     }
 
     goToPlace(panel, query, sort);
 
-    const record = () => recordPlace(panel, query, sort);
-
-    // Either can be what scrolls (lib/layout).
-    panel.addEventListener("scroll", record, { passive: true });
-    globalThis.addEventListener("scroll", record, { passive: true });
-
-    return () => {
-      panel.removeEventListener("scroll", record);
-      globalThis.removeEventListener("scroll", record);
-    };
+    return onScroll(panel, () => recordPlace(panel, query, sort));
   }, [query, sort, shown]);
 
   return (

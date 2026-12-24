@@ -9,7 +9,7 @@ declare module "@tanstack/react-router" {
     // video, so closing it is a step back rather than another entry.
     searchOverlay?: boolean;
     browseOverlay?: boolean;
-    // A result was played: its results move over for the video.
+    // A result was played, so the results moved beside the video.
     resultPicked?: boolean;
   }
 }
@@ -51,7 +51,7 @@ export const resetHome = () => {
 
 export const usePanel = (): Panel => {
   const { q, browse } = useSearch({ strict: false });
-  // Resolved, as the search params are.
+  // The resolved location, to match the search params, which are resolved too.
   const home = useRouterState({
     select: ({ location, resolvedLocation }) => (resolvedLocation ?? location).pathname === "/",
   });
@@ -64,12 +64,12 @@ export const usePanel = (): Panel => {
 };
 
 /**
- * The stage's shape. Results have the width while they are looked through;
- * once one is played the video does, with the results beside it to go on with.
+ * The stage's shape. While results are being looked through they have most of
+ * the width; once one is played the video does, with the results beside it.
  */
 export const useStageShape = (): Panel | "results" => {
   const panel = usePanel();
-  // Resolved, as the search params are: the two change together.
+  // The resolved location, so that this and the search params change together.
   const picked = useRouterState({
     select: ({ location, resolvedLocation }) => (resolvedLocation ?? location).state.resultPicked === true,
   });
@@ -77,8 +77,8 @@ export const useStageShape = (): Panel | "results" => {
   return panel === "search" && picked ? "results" : panel;
 };
 
-// Going back takes a moment. Asked again before it has happened, it would go
-// back twice, and leave the page.
+// Going back isn't instant. A second request before it has happened would go
+// back twice and leave the page.
 let goingBack = false;
 
 const goBack = ({ history }: { history: RouterHistory }) => {
@@ -96,8 +96,8 @@ const goBack = ({ history }: { history: RouterHistory }) => {
   history.back();
 };
 
-// What a panel being closed was opened with. The rest of the entry's state
-// stays: a moment picked and still loading is asked for there.
+// Clears how a panel was opened when it closes. The rest of the entry's state
+// stays: it may hold a moment that was picked and is still loading.
 const CLOSED = { searchOverlay: undefined, resultPicked: undefined, browseOverlay: undefined };
 
 /**
@@ -129,11 +129,6 @@ export const useCloseSearch = () => {
   }, [router]);
 };
 
-const homeEpisodeOf = (data: unknown) =>
-  typeof data === "object" && data !== null && "episodeId" in data && typeof data.episodeId === "string"
-    ? data.episodeId
-    : undefined;
-
 /** Opens the episode list, or closes it if it is what's showing. */
 export const useToggleBrowse = () => {
   const router = useRouter();
@@ -144,7 +139,8 @@ export const useToggleBrowse = () => {
     const searching = search.q !== undefined;
     const home = pathname === "/" && stageShown.get();
 
-    // Under the search already: closing the search uncovers it.
+    // The list is already open under the search results: closing them reveals
+    // it.
     if ((search.browse === true || home) && searching) {
       closeSearch();
 
@@ -153,7 +149,7 @@ export const useToggleBrowse = () => {
 
     // Home is its list: without it, that is the episode's own page.
     if (home) {
-      const episodeId = router.state.matches.map(({ loaderData }) => homeEpisodeOf(loaderData)).find(Boolean);
+      const episodeId = router.state.matches.find((match) => match.routeId === "/_stage/")?.loaderData?.episodeId;
 
       if (episodeId !== undefined) {
         void router.navigate({ to: "/watch/$episodeId", params: { episodeId }, search: {} });

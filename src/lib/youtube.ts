@@ -19,7 +19,6 @@ export interface YouTubePlayer {
   cueVideoById: (videoId: string, startSeconds?: number) => void;
   loadVideoById: (videoId: string, startSeconds?: number) => void;
   playVideo: () => void;
-  pauseVideo: () => void;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
   getCurrentTime: () => number;
   getPlayerState: () => PlayerState;
@@ -74,7 +73,8 @@ export const stillUrl = (videoId: string, fraction: number) => {
 // ones are 320×180.
 export const PLACEHOLDER_MAX_WIDTH = 120;
 
-// The script loads another. Blocked, that one is never heard of again.
+// The script loads a second one. If a blocker stops that, neither ever reports
+// back.
 const API_TIMEOUT_MS = 20_000;
 
 let apiPromise: Promise<YouTubeApi> | null = null;

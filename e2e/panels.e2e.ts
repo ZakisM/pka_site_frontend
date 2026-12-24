@@ -62,8 +62,8 @@ test("over an episode, the video plays on beside the results", async ({ page }) 
   await expect(page.locator("[data-hit]").first()).toBeVisible();
   await page.waitForTimeout(600);
   expect(await playback(page)).toEqual({ state: PLAYING, time: SOURCE.index * 300 });
-  // Beside it, not over it: whatever is in the middle and at the edges of the
-  // player is the player.
+  // The panel is beside the player, not over it: whatever is at the player's
+  // middle and edges belongs to the player.
   expect(
     await page.locator("[data-fake-player]").evaluate((element) => {
       const { left, top, width, height } = element.getBoundingClientRect();
@@ -88,7 +88,7 @@ test("the highlight sits on the playing moment, and follows it", async ({ page }
   const offBy = async () =>
     page.locator("aside").evaluate((aside) => {
       const row = aside.querySelector("[data-active]")?.getBoundingClientRect();
-      const pill = aside.querySelector(".pill")?.getBoundingClientRect();
+      const pill = aside.querySelector(".playing-pill")?.getBoundingClientRect();
 
       return row && pill ? Math.round(Math.abs(row.top - pill.top) + Math.abs(row.height - pill.height)) : -1;
     });
@@ -170,8 +170,6 @@ test("the player is never replaced as panels and episodes change", async ({ page
   await page.locator("a[href='/watch/29']").click();
   await expect(page).toHaveURL("/watch/29");
   await expect.poll(async () => playback(page)).toEqual({ state: 1, time: 0 });
-  // Its picture has landed, and the player is back in view.
-  await expect(page.locator(".flight")).toHaveCount(0);
   await expect(same).toBeVisible();
 
   // Back to the list it was picked from.
@@ -206,7 +204,7 @@ for (const { name, width, height, beside } of DEVICES) {
     expect((list?.x ?? 0) >= (video?.x ?? 0) + (video?.width ?? 0)).toBe(beside);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-    // And no smaller for the results.
+    // It must stay as large when results open.
     await page.goto(`/watch/${TARGET.episode}?q=kyle`);
     await expect(page.locator("[data-hit]").first()).toBeVisible();
     await page.waitForTimeout(800);
@@ -216,7 +214,7 @@ for (const { name, width, height, beside } of DEVICES) {
     expect(searching?.width).toBeGreaterThanOrEqual(200);
     expect(searching?.height).toBeGreaterThanOrEqual(200);
 
-    // Nor once one of them is played.
+    // And once one of them is played.
     await page.locator("[data-hit]").first().click();
     await expect(page.locator(".stage[data-panel='results']")).toBeVisible();
     await page.waitForTimeout(800);

@@ -10,7 +10,7 @@ interface PlayingPillProps {
   hiddenWhenStacked: (index: number) => boolean;
 }
 
-// As ui/Highlight, for words that CSS draws.
+// Like ui/Highlight, but for text drawn by CSS.
 const Words = ({ text, terms }: { text: string; terms: string[] }) => {
   const parts = terms.length === 0 ? [text] : text.split(termsPattern(terms));
   let at = 0;
@@ -25,13 +25,14 @@ const Words = ({ text, terms }: { text: string; terms: string[] }) => {
 };
 
 /**
- * The white highlight, carrying the whole list again in dark. That moves the
- * other way inside it, so it stays exactly over the rows, and every letter turns
- * dark where the white is and nowhere else. Its words are drawn by CSS: nothing
- * finds, reads out or selects them twice.
+ * The white highlight on the playing moment. It contains a second copy of the
+ * whole list in dark text, which moves the opposite way as the highlight
+ * slides, so the copy always lines up with the rows and text turns dark exactly
+ * where the white is. The copy's text is drawn by CSS, so it can't be found,
+ * read aloud or selected twice.
  */
 export const PlayingPill = ({ pillRef, events, activeIndex, terms, hiddenWhenStacked }: PlayingPillProps) => (
-  <div ref={pillRef} aria-hidden className="pill playing-pill inset-x-3 top-0 mobile:inset-x-2">
+  <div ref={pillRef} aria-hidden className="playing-pill inset-x-3 top-0 mobile:inset-x-2">
     <div className="playing-rows">
       {events.map((event, index) => (
         <div

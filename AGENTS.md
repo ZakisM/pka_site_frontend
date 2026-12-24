@@ -32,7 +32,7 @@ Install with `vp install`. `vp dev` starts Vite on port 5678, `vp run serve` giv
 
 Add or upgrade dependencies with `vp add` and `vp update`; pnpm refuses any release under seven days old (`pnpm-workspace.yaml`). Upgrade Vite+ itself with `vp migrate`, which moves the versions it pins together.
 
-Browser tests run with `vp run test:e2e`: Playwright drives the production build in Chromium at desktop and phone sizes (`e2e/*.e2e.ts`, typechecked with the rest by `vp check`; run `vp exec playwright install chromium` once first). The API and YouTube are faked inside each test (`e2e/archive.ts`, `e2e/fixtures.ts`), so nothing else needs to be running and no request leaves the machine. A bug in how the app behaves, rather than what it computes, gets a browser test, and that test must fail with the fix removed before it counts.
+Browser tests run with `vp run test:e2e`: Playwright drives the production build in Chromium at desktop and phone sizes (`e2e/*.e2e.ts`, typechecked with the rest by `vp check`; run `vp exec playwright install chromium` once first). The API and YouTube are faked inside each test (`e2e/archive.ts`, `e2e/fixtures.ts`), so nothing else needs to be running and no request leaves the machine. To check an animation, sample it on every frame with `e2e/frames.ts`. A bug in how the app behaves, rather than what it computes, gets a browser test, and that test must fail with the fix removed before it counts.
 
 The site's security headers, Content-Security-Policy included, live in `security-headers.conf`: nginx includes it in every `location`, and `vp preview` sends the same headers, so the browser tests run under the policy and fail on anything it blocks — except YouTube's player iframe, which the faked player never creates, so its `frame-src` is checked only on the live site. Anything new the page loads from elsewhere goes in the policy first.
 
@@ -40,11 +40,11 @@ The site's security headers, Content-Security-Policy included, live in `security
 
 ## Coding Style & Naming Conventions
 
-TypeScript with strict typing and 2-space indentation. Components and hooks use PascalCase and camelCase filenames respectively (`MomentsRail.tsx`, `useWatchState.ts`); prefer named exports. Import order is enforced: side-effect, namespace, multi-member, then single-member, alphabetically within each group. Tailwind utilities drive styling — keep tokens in `styles.css` and use the `@` alias for cross-feature imports.
+TypeScript with strict typing and 2-space indentation. Components and hooks use PascalCase and camelCase filenames respectively (`MomentsRail.tsx`, `useWatchState.ts`); prefer named exports. Import order is enforced: side-effect, namespace, multi-member, then single-member, alphabetically within each group. Tailwind utilities drive styling; use the `@` alias for cross-feature imports.
 
 ### Design system
 
-Tokens live in `@theme` in `src/styles.css`, and so do the stage's measurements: every length follows from which panel is showing (`.stage[data-panel]`). The page is near black, lit by the current video's picture; surfaces are sheets of white at low opacity (`glass`), and solid white marks only what is playing or picked. YouTube's terms allow nothing over the player, and no player under 200px either way.
+Tokens, breakpoints and the page's own measurements live in `src/styles.css`. What utilities can't say is in `src/styles/`, one file per area of the page, with each rule's `@variant mobile` inside it. The stage's measurements are in `styles/stage.css`: every length follows from which panel is showing (`.stage[data-panel]`, and `[data-wide]` when a list has the width). The page is near black, lit by the current video's picture; surfaces are sheets of white at low opacity (`glass`), and solid white marks only what is playing or picked. YouTube's terms allow nothing over the player, and no player under 200px either way.
 
 The logo is `ui/Wordmark`; `public/favicon.svg` and the PNG icons are the same mark, so change them together. Two rules bite often:
 
@@ -55,7 +55,7 @@ Breakpoints are the custom `desktop:`/`mobile:` variants, not Tailwind's widths:
 
 ### Lint
 
-oxlint runs every rule category at error, with the React, jsx-a11y, import and promise plugins and type-aware TypeScript rules; the `lint` block in `vite.config.ts` turns off the few that contradict the codebase's conventions. Fix what it reports. When a rule is wrong for one line — say, an effect dependency that only exists to re-run it — suppress that rule on that line and say why in the comment above; unused suppressions fail the lint.
+oxlint runs the categories that find bugs, slow code and code that is hard to follow (correctness, suspicious, pedantic, perf), type-aware and with the React, jsx-a11y, import and promise plugins. Rules of style are listed one by one in the `lint` block of `vite.config.ts`: add one there when it makes the code better, not to have it all. Fix what it reports. When a rule is wrong for one line — say, an effect dependency that only exists to re-run it — suppress that rule on that line and say why in the comment above; unused suppressions fail the lint.
 
 ## Commit & Pull Request Guidelines
 
