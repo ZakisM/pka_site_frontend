@@ -1,5 +1,5 @@
 import { SOURCE, TARGET, clock, expect, playback, searchBox, test, timestampOf } from "./fixtures";
-import { opacityWhile } from "./frames";
+import { everyFrame, fades, onlyFades, opacityWhile } from "./frames";
 
 test("a message fades out when dismissed, and stays gone", async ({ page }) => {
   await page.goto("/watch/5?q=kyle");
@@ -13,10 +13,10 @@ test("a message fades out when dismissed, and stays gone", async ({ page }) => {
   expect(seen[0]).toBe(1);
   expect(seen.some((opacity) => opacity > 0.05 && opacity < 0.95)).toBe(true);
   expect(seen.at(-1)).toBe(-1);
-  expect(seen.every((opacity, frame) => frame === 0 || opacity <= (seen[frame - 1] ?? 1) + 0.01)).toBe(true);
+  expect(onlyFades(seen)).toBe(true);
 });
 
-// It went out and came back in, though nothing about it had changed.
+// The row faded out and back in although nothing in it had changed.
 test("closing results beside the video leaves the other episodes under it alone", async ({ page }) => {
   await page.goto("/watch/5");
   await searchBox(page).fill("hellraiser");
@@ -60,45 +60,30 @@ test.describe("asked for less motion", () => {
     await page.mouse.move(400, 300);
     await page.waitForTimeout(600);
 
-    const places = await page.evaluate(async (seconds) => {
-      const list = document.querySelector("aside .moments");
-      const seen = new Set<number>();
-      const until = performance.now() + 900;
-
-      globalThis.fakePlayer?.scrubTo(seconds);
-
-      return new Promise<number>((resolve) => {
-        const look = () => {
-          seen.add(Math.round(list?.scrollTop ?? 0));
-
-          if (performance.now() < until) {
-            requestAnimationFrame(look);
-          } else {
-            resolve(seen.size);
-          }
-        };
-
-        look();
-      });
-    }, timestampOf(30));
+    const places = await everyFrame(page, {
+      read: () => Math.round(document.querySelector("aside .moments")?.scrollTop ?? 0),
+      of: null,
+      during: async () => page.evaluate((seconds) => globalThis.fakePlayer?.scrubTo(seconds), timestampOf(30)),
+    });
 
     await expect(page.locator("aside [data-active]")).toContainText(clock(30));
-    // Where it was, and where it went.
-    expect(places).toBe(2);
+    // Its old place and its new one, with nothing in between.
+    expect(new Set(places).size).toBe(2);
 
     const seen = await opacityWhile(page, ".panel-browse", async () =>
       page.getByRole("button", { name: "All episodes" }).click(),
     );
 
     expect(seen.at(-1)).toBe(1);
-    expect(seen.filter((opacity) => opacity > 0.05 && opacity < 0.95)).toEqual([]);
+    expect(fades(seen)).toBe(false);
   });
 });
 
 test.describe("without YouTube's script", () => {
   test.use({ fakeYouTube: false });
 
-  // Neither here nor failed, it was waited for until a reload.
+  // A script that neither loaded nor failed was waited for until the page was
+  // reloaded.
   test("a script that never answers is given up on", async ({ page }) => {
     // Never answered.
     await page.route("https://www.youtube.com/iframe_api", () => null);

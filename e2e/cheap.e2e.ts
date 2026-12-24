@@ -1,9 +1,10 @@
-import { expect, openEpisodes, searchBox, test } from "./fixtures";
+import { expect, openEpisodes, searchBox, servePictures, test } from "./fixtures";
 
-// What a slow device can't afford, and a fast one doesn't show.
+// Work that a slow device can't afford, and that goes unnoticed on a fast one.
 
-// Opened again, every episode loaded so far was laid out at once: over a second
-// on a slow device. They are known by now to be out of sight, and how tall.
+// Reopening a search laid out every episode loaded so far, which took over a
+// second on a slow device. Their heights are remembered now, so those off
+// screen can be skipped.
 test("results opened again are left out from the first frame, at their own height", async ({ page }) => {
   await page.goto("/watch/30");
   await searchBox(page).fill("taylor");
@@ -32,7 +33,7 @@ test("results opened again are left out from the first frame, at their own heigh
   await page.evaluate(() => {
     const noted: number[] = [];
 
-    // As soon as they are in the page, before it is drawn.
+    // Before the first frame is painted.
     new MutationObserver(() => {
       if (document.querySelector(".result-group")) {
         noted.push(document.querySelectorAll(".result-group:not([data-far])").length);
@@ -43,7 +44,7 @@ test("results opened again are left out from the first frame, at their own heigh
   await searchBox(page).click();
   await expect(groups).toHaveCount(30);
 
-  // Those in sight, and a screen on, and no more.
+  // Only those within about a screen of the view.
   const [drawn = 0] = (await page.evaluate(() => globalThis.noted)) ?? [];
 
   expect(drawn).toBeGreaterThan(1);
@@ -52,7 +53,8 @@ test("results opened again are left out from the first frame, at their own heigh
   await expect(groups.first()).not.toHaveAttribute("data-far");
 });
 
-// Set on the page's root and passed on, each had the whole page styled again.
+// As inherited properties on the page's root, these made the browser restyle
+// the whole page.
 test("where the video moves from is no business of the rest of the page", async ({ page }) => {
   await page.goto("/watch/30");
   await openEpisodes(page);
@@ -65,13 +67,7 @@ test("where the video moves from is no business of the rest of the page", async 
 });
 
 test("only one picture lights the page once it has faded in", async ({ page }) => {
-  await page.route(/ytimg\.com/u, async (route) => {
-    await route.fulfill({
-      contentType: "image/svg+xml",
-      headers: { "access-control-allow-origin": "*" },
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270"><rect width="480" height="270" fill="#a33"/></svg>',
-    });
-  });
+  await servePictures(page);
   await page.goto("/watch/30");
 
   const lights = page.locator(".ambient canvas");

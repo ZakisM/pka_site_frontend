@@ -9,7 +9,8 @@ test("the player stays out of sight until it has the picked episode", async ({ p
   const host = page.locator(".player-host");
 
   await expect(host).toHaveCSS("opacity", "1");
-  // Playing the last one, as it goes on saying for a moment after a switch.
+  // Still reporting the last video as playing, as YouTube does for a moment
+  // after a switch.
   await page.evaluate(() => {
     if (globalThis.fakePlayer) {
       globalThis.fakePlayer.getPlayerState = () => 1;
@@ -33,8 +34,8 @@ test("the player stays out of sight until it has the picked episode", async ({ p
   await expect(host).toHaveCSS("opacity", "1");
 });
 
-// YouTube clears the last video to black the moment it is told to load another.
-// A busy machine starts the fade late: it was cut off part-way, on a timer.
+// YouTube goes black the moment it is told to load another video. The fade used
+// to be timed, and a busy machine that started it late showed the cut.
 test("the last video has faded out before the player is given the next", async ({ page }) => {
   await page.goto("/watch/30");
   await openEpisodes(page);
@@ -93,7 +94,7 @@ test("the video moves by transform alone, and the player is resized once", async
 
   expect(new Set(moved)).toEqual(new Set(["scale", "opacity"]));
   await page.waitForTimeout(700);
-  // As it was when first observed, and then the one.
+  // The first report of its size, and then a single change.
   expect(await page.evaluate(() => globalThis.noted)).toHaveLength(2);
   expect(await page.locator(".stage-player").boundingBox()).toEqual(await page.locator(".stage-frame").boundingBox());
 });

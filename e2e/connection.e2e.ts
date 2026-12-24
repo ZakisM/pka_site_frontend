@@ -1,20 +1,8 @@
-import { continueCards, expect, expectListed, playback, seed, test, videoIdOf } from "./fixtures";
+import { continueCards, expect, expectListed, playback, seed, servePictures, test, videoIdOf } from "./fixtures";
 import type { Page } from "@playwright/test";
 
-// Slow, absent, and lost half way: what is on screen stays, and nothing
-// animates before what it is about has arrived.
-
-const PICTURE =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="red"/></svg>';
-
-const servePictures = async (page: Page) =>
-  page.route("https://i.ytimg.com/**", async (route) =>
-    route.fulfill({
-      contentType: "image/svg+xml",
-      headers: { "access-control-allow-origin": "*" },
-      body: PICTURE,
-    }),
-  );
+// Slow, missing and lost connections: what is on screen stays, and nothing
+// animates before its content has arrived.
 
 const cutOff = async (page: Page, url: string) => {
   await page.route(url, async (route) => route.abort());
@@ -81,7 +69,7 @@ test("picked offline, the video plays on, and the episode opens once back", asyn
   await expect(stage(page)).toHaveAttribute("data-panel", "browse");
   expect(await playback(page)).toEqual({ state: 1, time: 600 });
 
-  // Again by hand: still nothing, and it still says so.
+  // Try again by hand: it fails again, and says so again.
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(notice(page)).toBeVisible();
 
@@ -93,8 +81,8 @@ test("picked offline, the video plays on, and the episode opens once back", asyn
 test("a link that doesn't load leaves the video playing, and Try again opens it", async ({ page }) => {
   await page.goto("/watch/5");
   await expect.poll(async () => playback(page)).toEqual({ state: 5, time: 0 });
-  // Nobody presses play and scrubs sooner, and until then the player isn't
-  // believed about where it is (UNSTARTED_MS in player/controller).
+  // A viewer takes at least this long to press play, and until then the
+  // controller doesn't trust the position the player reports (UNSTARTED_MS).
   await page.waitForTimeout(1600);
   await page.evaluate(() => {
     globalThis.fakePlayer?.scrubTo(700);
@@ -108,7 +96,7 @@ test("a link that doesn't load leaves the video playing, and Try again opens it"
 
   const url = "**/api/v1/events/random";
 
-  // An answer that isn't worth asking for again.
+  // A 4xx, which isn't retried.
   await page.route(url, async (route) => route.fulfill({ status: 429 }));
   await page.getByRole("link", { name: "Random moment" }).click();
   await expect(notice(page)).toBeVisible();
@@ -137,16 +125,9 @@ test("going somewhere else drops the message", async ({ page }) => {
 test("pictures lost with the connection load when it is back", async ({ page }) => {
   const connection = { up: false };
 
-  // One route throughout: taking one away while it answers a picture fails that request twice.
-  await page.route("https://i.ytimg.com/**", async (route) =>
-    connection.up
-      ? route.fulfill({
-          contentType: "image/svg+xml",
-          headers: { "access-control-allow-origin": "*" },
-          body: PICTURE,
-        })
-      : route.abort(),
-  );
+  // One route throughout, because removing a route while it is answering makes
+  // that request fail twice.
+  await servePictures(page, () => connection.up);
   await page.goto("/");
 
   const image = page.locator("a[href='/watch/29'] img").first();
@@ -160,8 +141,8 @@ test("pictures lost with the connection load when it is back", async ({ page }) 
   await expect(image).toHaveAttribute("src", new RegExp(videoIdOf(29), "u"));
 });
 
-// The address was left at the alias: a search after it was thrown away for a
-// random episode once the connection was back.
+// The address was left at the random link, so a search added to it was replaced
+// by a random episode once the connection was back.
 test("a random pick that failed isn't in the way of what comes next", async ({ page }) => {
   const url = "**/api/v1/episodes/random";
 
@@ -179,7 +160,8 @@ test("a random pick that failed isn't in the way of what comes next", async ({ p
   await expect(page).toHaveURL("/watch/5?q=taylor");
 });
 
-// The second press was taken for the first again, which had been given up on.
+// The second press was ignored as a repeat of the first, although that one had
+// been abandoned.
 test("asked for again from another page, a random moment opens", async ({ page }) => {
   await page.route("**/api/v1/events/random", async (route) => {
     await new Promise((resolve) => {
@@ -192,6 +174,6 @@ test("asked for again from another page, a random moment opens", async ({ page }
   await page.getByRole("button", { name: "All episodes" }).first().click();
   await expect(page).toHaveURL(/browse=true/u);
   await page.getByRole("link", { name: "Random moment" }).click();
-  // TARGET's, whichever is asked for.
+  // The fake API always picks TARGET.
   await expect(page).toHaveURL(/\/watch\/12\b/u);
 });

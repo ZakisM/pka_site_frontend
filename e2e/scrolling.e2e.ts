@@ -1,16 +1,20 @@
-import { TARGET, clock, expect, expectListed, searchBox, test, timestampOf } from "./fixtures";
+import {
+  TARGET,
+  clock,
+  expect,
+  expectListed,
+  searchBox,
+  serveEpisodes,
+  servePictures,
+  test,
+  timestampOf,
+} from "./fixtures";
 import type { Page } from "@playwright/test";
-import { summaryOf } from "./archive";
 
 const EPISODES = 600;
-const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180"/></svg>`;
 
 const openMany = async (page: Page) => {
-  await page.route("**/api/v1/episodes", async (route) =>
-    route.fulfill({
-      json: { code: 200, data: Array.from({ length: EPISODES }, (_, index) => summaryOf(EPISODES - index)) },
-    }),
-  );
+  await serveEpisodes(page, EPISODES);
   await page.goto("/");
   await expectListed(page, EPISODES);
 };
@@ -41,7 +45,8 @@ test("the year picked out is the one in sight, whatever the window's width", asy
   }
 });
 
-// It ran on under the hand holding it, and snapped back at the end.
+// The animation carried on while the scrollbar was held, and snapped back at
+// the end.
 test("the scrollbar taken hold of as the list glides stops it there", async ({ page }) => {
   await page.goto(`/watch/${TARGET.episode}`);
   await page.locator("aside [data-index='2']").click();
@@ -69,7 +74,7 @@ test("the scrollbar taken hold of as the list glides stops it there", async ({ p
   await page.mouse.up();
 });
 
-// It jumped each time more results came in.
+// The thumb jumped each time more results loaded.
 test("the scrollbar eases to its new place as more results come in", async ({ page }) => {
   await page.goto("/");
   await searchBox(page).fill("kyle");
@@ -100,15 +105,9 @@ test("the scrollbar eases to its new place as more results come in", async ({ pa
   await expect.poll(async () => page.evaluate(() => globalThis.noted?.length ?? 0)).toBeGreaterThan(0);
 });
 
-// Loaded only as they came into sight, they popped in one by one.
+// Thumbnails that only loaded once in sight appeared one by one.
 test("the pictures just out of sight are there already", async ({ page }) => {
-  await page.route("https://i.ytimg.com/**", async (route) =>
-    route.fulfill({
-      contentType: "image/svg+xml",
-      headers: { "access-control-allow-origin": "*" },
-      body: PICTURE,
-    }),
-  );
+  await servePictures(page);
   await openMany(page);
   await list(page).evaluate((element) => element.scrollTo(0, 9000));
 

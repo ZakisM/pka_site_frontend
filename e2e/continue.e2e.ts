@@ -15,7 +15,7 @@ test("home opens on what to continue watching, most recent first", async ({ page
   await expect(cards.nth(1)).toHaveAttribute("href", "/watch/20");
   await expect(cards.nth(1)).toContainText("50m left");
 
-  // Closed, it leaves that episode.
+  // Closing the list leaves that episode open.
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL("/watch/5");
   await expect(cards).toHaveCount(0);
@@ -82,7 +82,7 @@ test("home's address is bare, whatever the logo is pressed on", async ({ page })
   const list = page.getByRole("region", { name: "All episodes" });
   const logo = page.getByRole("link", { name: "PKA Index home" });
 
-  // As older links have it.
+  // The form older links use.
   await page.goto("/?browse=true");
   await expect(page).toHaveURL("/");
   await expect(list).toBeVisible();
@@ -96,7 +96,7 @@ test("home's address is bare, whatever the logo is pressed on", async ({ page })
     });
   }
 
-  // Without its list, home is the episode's own page.
+  // Closing home's list opens the episode's own page.
   await page.getByRole("button", { name: "All episodes" }).first().click();
   await expect(page).toHaveURL("/watch/12");
   await expect(list).toBeHidden();

@@ -1,19 +1,12 @@
-import { cardsOf, expect, expectListed, test, yearOf } from "./fixtures";
+import { cardsOf, expect, expectListed, serveEpisodes, test, yearOf } from "./fixtures";
 import type { Page } from "@playwright/test";
-import { summaryOf } from "./archive";
 
 const EPISODES = 600;
 
-const provideMany = async (page: Page) =>
-  page.route("**/api/v1/episodes", async (route) =>
-    route.fulfill({
-      json: { code: 200, data: Array.from({ length: EPISODES }, (_, index) => summaryOf(EPISODES - index)) },
-    }),
-  );
 const list = (page: Page) => page.getByRole("region", { name: "All episodes" });
 
 test("only the cards near the screen are there, and the list is as tall as all of them", async ({ page }) => {
-  await provideMany(page);
+  await serveEpisodes(page, EPISODES);
   await page.goto("/");
   await expectListed(page, EPISODES);
 
@@ -25,7 +18,7 @@ test("only the cards near the screen are there, and the list is as tall as all o
     for (let at = 0; at < element.scrollHeight - element.clientHeight; at += 2500) {
       element.scrollTop = at;
       await new Promise((resolve) => {
-        // After the frame that the scroll is in.
+        // Once the frame that contains the scroll has been drawn.
         requestAnimationFrame(() => {
           setTimeout(resolve, 0);
         });
@@ -51,7 +44,7 @@ test("only the cards near the screen are there, and the list is as tall as all o
 });
 
 test("a jump to the last year, and a reload there, land on its cards", async ({ page }) => {
-  await provideMany(page);
+  await serveEpisodes(page, EPISODES);
   await page.goto("/");
   await expectListed(page, EPISODES);
 
@@ -66,7 +59,7 @@ test("a jump to the last year, and a reload there, land on its cards", async ({ 
 });
 
 test("the keys go on scrolling the list past the card they started from", async ({ page }) => {
-  await provideMany(page);
+  await serveEpisodes(page, EPISODES);
   await page.goto("/");
   await expectListed(page, EPISODES);
   await cardsOf(page).first().focus();
@@ -87,7 +80,7 @@ test("the keys go on scrolling the list past the card they started from", async 
 });
 
 test("a narrower window keeps the list at what was in sight, and its year", async ({ page }) => {
-  await provideMany(page);
+  await serveEpisodes(page, EPISODES);
   await page.goto("/");
   await expectListed(page, EPISODES);
   await list(page).evaluate((element) => element.scrollTo(0, 14_000));
@@ -119,7 +112,7 @@ test("a narrower window keeps the list at what was in sight, and its year", asyn
 });
 
 test("the wheel works over the scrollbar, and Tab goes on from what is in sight", async ({ page }) => {
-  await provideMany(page);
+  await serveEpisodes(page, EPISODES);
   await page.goto("/");
   await expectListed(page, EPISODES);
 
@@ -140,10 +133,10 @@ test("the wheel works over the scrollbar, and Tab goes on from what is in sight"
   await expect(page.locator("[data-wall] > a:focus")).toBeInViewport();
 });
 
-// Chrome before 125 drops a height with round() in it, and every year
-// collapsed on to the next.
+// Chrome before 125 ignored a height that used round(), so the years collapsed
+// onto each other.
 test("a browser that can't round in CSS makes each year as tall", async ({ page }) => {
-  await provideMany(page);
+  await serveEpisodes(page, EPISODES);
 
   const heights = async () => {
     await page.goto("/?browse=true");
@@ -163,4 +156,55 @@ test("a browser that can't round in CSS makes each year as tall", async ({ page 
   });
   expect(Math.min(...tall)).toBeGreaterThan(300);
   expect(await heights()).toEqual(tall);
+});
+
+// The browser scrolls without waiting for JavaScript: with as little ready in
+// both directions, a fast scroll ran past the last card into empty space.
+test("scrolled fast, more cards are ready ahead than behind", async ({ page }) => {
+  await serveEpisodes(page, EPISODES);
+  await page.goto("/");
+  await expectListed(page, EPISODES);
+
+  const { ahead, behind } = await list(page).evaluate(async (element) => {
+    for (let frame = 0; frame < 25; frame += 1) {
+      element.scrollTop += 400;
+      await new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      });
+    }
+
+    const view = element.getBoundingClientRect();
+    const cards = [...element.querySelectorAll("[data-wall] > a")].map((card) => card.getBoundingClientRect());
+
+    return {
+      ahead: Math.max(...cards.map(({ bottom }) => bottom)) - view.bottom,
+      behind: view.top - Math.min(...cards.map(({ top }) => top)),
+    };
+  });
+
+  expect(ahead).toBeGreaterThan(behind + 900);
+});
+
+// All at once, they made the first frames of an opening list late.
+test("a list just opened fills in over several frames", async ({ page }) => {
+  await serveEpisodes(page, EPISODES);
+  await page.addInitScript(() => {
+    const noted: number[] = [];
+    const look = () => {
+      const there = document.querySelectorAll("[data-wall] > a").length;
+
+      if (there > 0 && noted.at(-1) !== there) {
+        noted.push(there);
+      }
+
+      requestAnimationFrame(look);
+    };
+
+    globalThis.noted = noted;
+    look();
+  });
+  await page.goto("/");
+  await expectListed(page, EPISODES);
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => globalThis.noted?.length ?? 0)).toBeGreaterThan(2);
 });

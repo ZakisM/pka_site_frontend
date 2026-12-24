@@ -31,8 +31,8 @@ test("a hidden panel is out of reach of the keyboard and screen readers", async 
   await expect(page.getByRole("complementary", { name: "Moments" })).toBeVisible();
 });
 
-// Focus stays in the search box while the results change under it and the
-// arrow keys move through them, so none of it reached a screen reader.
+// Focus stays in the search box while the results change and the arrow keys
+// move through them, so a screen reader has to be told about both.
 test("the result count and the moment the arrow keys pick are announced", async ({ page }) => {
   await page.goto("/");
 
@@ -54,8 +54,8 @@ test("the result count and the moment the arrow keys pick are announced", async 
   await expect(announced.filter({ hasText: "Nothing matches “zzzqqq”." })).toHaveCount(1);
 });
 
-// The highlight went with the old rows, but not where it was: Enter played
-// whatever had come to be there.
+// New results cleared the highlight but not the position behind it, so Enter
+// played whatever was now in that place.
 test("Enter plays nothing once the results the arrow keys were on have gone", async ({ page }) => {
   await page.goto("/");
 

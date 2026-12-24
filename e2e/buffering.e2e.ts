@@ -24,7 +24,8 @@ const pickSlowly = async (page: Page) => {
   await page.waitForTimeout(2000);
 };
 
-// Taken for a start that YouTube had ignored, and put back to 0.
+// The scrub was mistaken for YouTube ignoring the start time, and put back to
+// 0.
 test("scrubbing an episode that is still buffering starts it there", async ({ page }) => {
   await pickSlowly(page);
   await page.evaluate(() => globalThis.fakePlayer?.scrubTo(3000));
@@ -34,7 +35,7 @@ test("scrubbing an episode that is still buffering starts it there", async ({ pa
 
 test("a moment picked while buffering is gone to, wherever the video starts", async ({ page }) => {
   await pickSlowly(page);
-  // Lost, as a seek sent while a video loads can be.
+  // Drop the seek, as YouTube can while a video loads.
   await page.evaluate(() => {
     Object.assign(globalThis.fakePlayer ?? {}, { seekTo: () => null, playVideo: () => null });
   });
@@ -48,12 +49,12 @@ test("a moment picked while buffering is gone to, wherever the video starts", as
   await expect.poll(async () => playback(page)).toEqual({ state: PLAYING, time: 600 });
 });
 
-// The highlight stayed on the first moment for as long as it took to load.
+// The highlight stayed on the first moment until the video had loaded.
 test("jumping ahead just after it starts moves the highlight while that loads", async ({ page }) => {
   await pickSlowly(page);
   await page.evaluate(() => globalThis.fakePlayer?.scrubTo(0));
   await page.waitForTimeout(60);
-  // The one report YouTube makes of it, until it plays on.
+  // YouTube reports the new position once, and then nothing until it plays.
   await page.evaluate(() => Object.assign(globalThis.fakePlayer ?? {}, { time: 3000, state: 3 }));
   await expect(page.locator("aside [data-active]")).toContainText(clock(10));
   expect(await playback(page)).toEqual({ state: BUFFERING, time: 3000 });

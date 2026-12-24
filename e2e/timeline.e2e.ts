@@ -22,8 +22,8 @@ test("beside the episode list, the whole timeline is under the video", async ({ 
   await expect(timeline.locator("[data-index='13']")).toHaveAttribute("data-active", "true");
 });
 
-// The rows rewrap as the panel changes shape, and the highlight flew after its
-// own while everything else was moving.
+// The rows wrap differently as the panel changes width, and the highlight slid
+// after its row while everything else was moving.
 test("the highlight doesn't move by itself as the list opens and closes", async ({ page }) => {
   await page.goto(`/watch/${TARGET.episode}`);
   await page.locator("aside [data-index='12']").click();
@@ -45,11 +45,11 @@ test("the highlight doesn't move by itself as the list opens and closes", async 
   await page.waitForTimeout(800);
   expect(await page.evaluate(() => globalThis.noted)).toEqual([]);
 
-  // On the row still, and gliding for another.
+  // It is still on its row, and still animates to another one.
   const row = await page.locator("aside [data-index='12']").boundingBox();
   const pill = await page.locator("aside .playing-pill").boundingBox();
 
-  // Within the half pixel a row's own height is rounded by.
+  // A row's height is rounded to half a pixel.
   expect(Math.abs((pill?.y ?? 0) - (row?.y ?? 99))).toBeLessThanOrEqual(0.5);
   expect(Math.abs((pill?.height ?? 0) - (row?.height ?? 99))).toBeLessThanOrEqual(0.5);
   await page.locator("aside [data-index='13']").click();
@@ -65,8 +65,9 @@ interface Seen {
   pageWidth: number;
 }
 
-// Held at the start of the change `act` makes, where nothing should have moved
-// yet. Watching from before it: a busy machine can miss one that short.
+// What is on screen at the very start of the change `act` makes, when nothing
+// should have moved yet. It starts watching before `act`, because a busy
+// machine could miss the start otherwise.
 const seenAtStart = async (page: Page, list: string, act: () => Promise<void>): Promise<Seen> => {
   const watching = page.evaluate(async (selector) => {
     while ((document.querySelector(".panel-glass")?.getAnimations().length ?? 0) === 0) {
@@ -103,8 +104,8 @@ const seenAtStart = async (page: Page, list: string, act: () => Promise<void>): 
       pageWidth: 0,
     };
 
-    // Further on, what slides out past the edge doesn't widen the page, which
-    // would draw all of it again on every frame.
+    // Later on, a list sliding out past the edge must not widen the page, which
+    // would redraw all of it on every frame.
     for (const animation of all) {
       animation.currentTime = 200;
     }
@@ -129,8 +130,8 @@ const place = async (page: Page, selector: string) => {
   return [Math.round(box?.x ?? -2), Math.round(box?.y ?? -2)];
 };
 
-// The list was gone at once, and an empty sheet shrank in its place; the row
-// of other episodes came and went at once too.
+// The list disappeared at once and an empty panel shrank in its place, and the
+// row of other episodes appeared and disappeared at once too.
 for (const [name, list] of [
   ["All episodes", ".panel-browse"],
   ["search", "[aria-label='Search'].panel-scroll"],
@@ -181,7 +182,7 @@ test("what is searched for is picked out in the timeline, on the white row too",
   await expect(timeline.locator("button mark").first()).toHaveText(/taylor/iu);
   await expect(timeline.locator(".playing-rows mark").first()).toHaveCSS("color", "rgb(180, 35, 24)");
 
-  // Drawn exactly over the rows, however the words are split up.
+  // The copy lines up with the rows exactly, however the text is split.
   const heights = async (selector: string) =>
     timeline.locator(selector).evaluateAll((rows) => rows.map((row) => row.clientHeight));
 

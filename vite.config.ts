@@ -204,6 +204,8 @@ export default defineConfig({
         files: ["e2e/**"],
         rules: {
           "eslint/no-await-in-loop": "off",
+          // What runs in the page can use nothing from outside itself.
+          "unicorn/consistent-function-scoping": "off",
         },
       },
       {

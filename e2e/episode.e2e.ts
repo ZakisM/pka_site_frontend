@@ -29,7 +29,8 @@ test("there is always something to go on to under the video", async ({ page }) =
   await expect(under.getByRole("link")).toHaveCount(6);
   await expect(under.getByRole("link").first()).toHaveAttribute("href", "/watch/29");
 
-  // One match, and the rest made up.
+  // A moment with one match, so the rest of the row is filled with other
+  // episodes.
   await page.goto(`/watch/20?timestamp=6000`);
   await expect(under.getByRole("heading")).toHaveText("In other episodes");
   await expect(under.getByRole("link").first()).toContainText(TARGET.description);
@@ -63,7 +64,8 @@ test("the scrollbar shows where the list is, and drags it", async ({ page }) => 
   expect(after?.y).toBeCloseTo(before.y + 100, -1);
 });
 
-// A picture of the episode used to: it flashed up between black and the video.
+// A still of the episode used to flash up between the black frame and the
+// video.
 test("only colours and light show before the video, and behind the player", async ({ page }) => {
   await page.goto("/watch/30");
   await openEpisodes(page);
@@ -84,7 +86,7 @@ test("only colours and light show before the video, and behind the player", asyn
   await expect(host).toHaveCSS("opacity", "0");
   await expect(loader).toHaveCSS("z-index", "-1");
   await expect(page.locator(".stage-frame img")).toHaveCount(0);
-  // The colours of both episodes, one over the other, rather than black.
+  // The old and new episodes' colours, one fading in over the other.
   await expect(page.locator(".stage-blur canvas")).toHaveCount(2);
   await report(1);
   await expect(host).toHaveCSS("opacity", "1");

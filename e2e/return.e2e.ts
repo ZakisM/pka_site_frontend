@@ -14,7 +14,7 @@ import {
 } from "./fixtures";
 import type { Page } from "@playwright/test";
 
-// Going on with an episode, and getting back to where things were left.
+// Resuming an episode, and returning to where things were left.
 
 const savedAt = async (page: Page, episode: number) =>
   page.evaluate((id) => localStorage.getItem(id), videoIdOf(episode));
@@ -42,7 +42,8 @@ test("Continue watching is one row, however many there are", async ({ page }) =>
 test("the logo keeps this tab's video, whatever another opens", async ({ page, context }) => {
   await page.goto("/watch/12");
   await expect.poll(async () => playback(page)).toEqual({ state: 5, time: 0 });
-  // Until the player is known to be waiting, where it is means little.
+  // Until then the controller doesn't trust the position the player reports
+  // (UNSTARTED_MS).
   await page.waitForTimeout(1800);
   await page.evaluate(() => globalThis.fakePlayer?.scrubTo(700));
 
@@ -71,7 +72,7 @@ test("an episode waiting to be played goes on from where another tab got to", as
   await other.goto("/about");
   await other.evaluate((id) => localStorage.setItem(id, "6000"), videoIdOf(12));
   await page.waitForTimeout(400);
-  // Pressed inside YouTube's player, which still has it at 600.
+  // The viewer presses play inside YouTube's player, which is still at 600.
   await page.evaluate(() => globalThis.fakePlayer?.scrubTo(600));
   await expect.poll(async () => playback(page)).toEqual({ state: 1, time: 6000 });
   expect(Number(await savedAt(page, 12))).toBeGreaterThanOrEqual(6000);
@@ -184,7 +185,7 @@ test("a finished episode that never starts stays watched", async ({ page }) => {
   await expect.poll(async () => playback(page)).toEqual({ state: 5, time: 600 });
   await page.evaluate(() => {
     if (globalThis.fakePlayer) {
-      // Blocked, or an advert: loaded, and never playing.
+      // Loaded but never playing: blocked, or showing an advert.
       globalThis.fakePlayer.getPlayerState = () => -1;
     }
   });
@@ -241,7 +242,7 @@ test("a result that isn't in the index any more says so", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("guest number 5");
 });
 
-// Taken for a seek that YouTube had lost, and put back.
+// The scrub was mistaken for a lost seek, and put back.
 test("scrubbing an episode that was never pressed starts it there", async ({ page }) => {
   await seed(page, { watched: { 12: 600 } });
   await page.goto("/watch/12");
