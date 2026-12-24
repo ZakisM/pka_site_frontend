@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Highlight } from "@/ui/Highlight";
 import type { SearchGroup } from "@/lib/api";
 import { Thumbnail } from "@/ui/Thumbnail";
+import { opensElsewhere } from "@/lib/events";
 import { playFrom } from "@/lib/intents";
 import { useEpisodeProgress } from "@/player/useEpisodeProgress";
 
@@ -63,7 +64,7 @@ export const ResultGroup = ({ group, query, terms, watching, playing, openedAs, 
           // copying. A plain click opens it beside the results.
           search={{}}
           onClick={(event) => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            if (opensElsewhere(event)) {
               return;
             }
 

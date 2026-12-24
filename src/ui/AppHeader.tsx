@@ -3,6 +3,7 @@ import { Info } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { SearchField } from "@/search/SearchField";
 import { Wordmark } from "./Wordmark";
+import { opensElsewhere } from "@/lib/events";
 import { resetHome } from "@/lib/panels";
 
 const NAV = "nav-button mobile:hidden";
@@ -21,7 +22,7 @@ export const AppHeader = () => (
         className="press flex h-11 min-w-11 shrink-0 items-center rounded-lg"
         onClick={(event) => {
           // Not when the click opens a new tab.
-          if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+          if (!opensElsewhere(event)) {
             resetHome();
           }
         }}

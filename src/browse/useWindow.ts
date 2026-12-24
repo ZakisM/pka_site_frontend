@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { isStacked } from "@/lib/layout";
 import { measureWall } from "@/lib/wall";
+import { onScroll } from "@/lib/events";
 
 // Render this far beyond the view, above and below. The browser scrolls without
 // waiting for JavaScript, and shows a gap if it gets past the rendered cards.
@@ -180,16 +181,13 @@ export const useWindow = (count: number) => {
     measure()?.();
     observer.observe(wall);
     observer.observe(panel);
-    // The panel, or the page when stacked.
-    panel.addEventListener("scroll", update, { passive: true });
-    globalThis.addEventListener("scroll", update, { passive: true });
+    const stop = onScroll(panel, update);
 
     return () => {
       waiting.delete(measure);
       growing.delete(measure);
       observer.disconnect();
-      panel.removeEventListener("scroll", update);
-      globalThis.removeEventListener("scroll", update);
+      stop();
     };
   }, [count]);
 

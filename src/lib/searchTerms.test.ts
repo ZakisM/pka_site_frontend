@@ -1,35 +1,8 @@
 import { describe, expect, test } from "vite-plus/test";
-import { matchesTerms, searchTerms, termsPattern } from "./searchTerms";
+import { searchTerms, termsPattern } from "./searchTerms";
 
-// The first three mirror the backend's own matcher tests (catalog/search.rs),
-// so the moments filter finds exactly what search found.
-describe("matchesTerms", () => {
-  test("every word must match, in any case", () => {
-    const terms = searchTerms("KYLE taylor");
-
-    expect(matchesTerms("Taylor and Kyle argue", terms)).toBe(true);
-    expect(matchesTerms("Taylor reads the sponsors", terms)).toBe(false);
-  });
-
-  test("repeated and overlapping words still match", () => {
-    expect(matchesTerms("Kyle stories", searchTerms("kyle kyle"))).toBe(true);
-    expect(matchesTerms("Taylor's bible story", searchTerms("tay taylor"))).toBe(true);
-  });
-
-  test("curly and straight apostrophes match each other", () => {
-    expect(matchesTerms("Kyle's new bike", searchTerms("kyle’s"))).toBe(true);
-    expect(matchesTerms("Kyle’s new bike", searchTerms("kyle's"))).toBe(true);
-    expect(matchesTerms("Kyles new bike", searchTerms("kyle’s"))).toBe(false);
-  });
-
-  test("curly and straight double quotes match each other", () => {
-    expect(matchesTerms("The “cool guy” bit", searchTerms('"cool'))).toBe(true);
-    expect(matchesTerms('The "cool guy" bit', searchTerms("“cool"))).toBe(true);
-  });
-});
-
-// What a highlight would mark: split with a capture group alternates plain
-// text and matches.
+// The parts of `text` that would be highlighted: splitting on a capture group
+// alternates plain text and matches.
 const marked = (text: string, query: string) =>
   text.split(termsPattern(searchTerms(query))).filter((_, index) => index % 2 === 1);
 

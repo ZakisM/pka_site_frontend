@@ -19,7 +19,6 @@ export interface YouTubePlayer {
   cueVideoById: (videoId: string, startSeconds?: number) => void;
   loadVideoById: (videoId: string, startSeconds?: number) => void;
   playVideo: () => void;
-  pauseVideo: () => void;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
   getCurrentTime: () => number;
   getPlayerState: () => PlayerState;

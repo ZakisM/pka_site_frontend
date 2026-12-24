@@ -16,7 +16,7 @@ import { searchSort } from "./searchState";
 import { searchTerms } from "@/lib/searchTerms";
 import { useHitKeys } from "./useHitKeys";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useSentinel } from "@/lib/hooks";
+import { useSentinel } from "./useSentinel";
 import { useStageShape } from "@/lib/panels";
 import { useStore } from "@/lib/store";
 

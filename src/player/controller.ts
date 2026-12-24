@@ -75,6 +75,15 @@ let unsent = false;
 
 const now = () => Date.now();
 
+const sending = (id: string, fresh: boolean) => ({
+  videoId: id,
+  seconds: pending?.seconds ?? positionOf(id),
+  at: now(),
+  retries: 0,
+  seen: false,
+  fresh,
+});
+
 const publish = (seconds: number) => {
   // Once a second is plenty, for the UI and for the saved position.
   if (videoId !== null && Math.floor(seconds) !== Math.floor(positionOf(videoId))) {
@@ -149,7 +158,7 @@ const send = () => {
       yt.playVideo();
     }
   } else {
-    sent = { videoId, seconds, at: now(), retries: 0, seen: false, fresh: false };
+    sent = sending(videoId, false);
     switchOnceFaded(videoId);
   }
 
@@ -362,20 +371,13 @@ const create = async () => {
     box?.replaceChildren(element);
   }
 
-  sent = {
-    videoId,
-    seconds: pending?.seconds ?? positionOf(videoId),
-    at: now(),
-    retries: 0,
-    seen: false,
-    fresh: true,
-  };
+  sent = sending(videoId, true);
   unsent = false;
   // Whatever is wanted by now, not when creation began: a navigation can land
   // while the API script loads.
   yt = embedPlayer(api, element, {
     videoId,
-    startSeconds: pending?.seconds ?? positionOf(videoId),
+    startSeconds: sent.seconds,
     autoplay: wantPlay,
     onReady,
     onStateChange: poll,

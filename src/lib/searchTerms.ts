@@ -10,13 +10,6 @@ export const searchTerms = (query: string) => [
   ...new Set(foldQuotes(query.toLowerCase()).split(/\s+/u).filter(Boolean)),
 ];
 
-/** Whether `text` contains every one of `terms`. */
-export const matchesTerms = (text: string, terms: string[]) => {
-  const folded = foldQuotes(text.toLowerCase());
-
-  return terms.every((term) => folded.includes(term));
-};
-
 const escapeRegExp = (term: string) => term.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
 
 /**

@@ -129,11 +129,6 @@ export const useCloseSearch = () => {
   }, [router]);
 };
 
-const homeEpisodeOf = (data: unknown) =>
-  typeof data === "object" && data !== null && "episodeId" in data && typeof data.episodeId === "string"
-    ? data.episodeId
-    : undefined;
-
 /** Opens the episode list, or closes it if it is what's showing. */
 export const useToggleBrowse = () => {
   const router = useRouter();
@@ -154,7 +149,7 @@ export const useToggleBrowse = () => {
 
     // Home is its list: without it, that is the episode's own page.
     if (home) {
-      const episodeId = router.state.matches.map(({ loaderData }) => homeEpisodeOf(loaderData)).find(Boolean);
+      const episodeId = router.state.matches.find((match) => match.routeId === "/_stage/")?.loaderData?.episodeId;
 
       if (episodeId !== undefined) {
         void router.navigate({ to: "/watch/$episodeId", params: { episodeId }, search: {} });

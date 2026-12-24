@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { isStacked } from "./layout";
+import { isStacked } from "@/lib/layout";
 
 /**
  * A ref for an element at the end of a list; `onReach` runs whenever it comes

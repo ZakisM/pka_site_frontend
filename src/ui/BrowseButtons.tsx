@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { usePanel, useToggleBrowse } from "@/lib/panels";
 import type { Random } from "@/lib/opening";
 import { openRandom } from "@/lib/opening";
+import { opensElsewhere } from "@/lib/events";
 import { playFrom } from "@/lib/intents";
 import { spinIcon } from "@/lib/motion";
 
@@ -28,7 +29,7 @@ const useOpenRandom = (kind: Random) => {
   const navigate = useNavigate();
 
   return (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+    if (opensElsewhere(event)) {
       return;
     }
 

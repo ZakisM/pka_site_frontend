@@ -4,6 +4,7 @@ import { memo, useSyncExternalStore } from "react";
 import type { EpisodeSummary } from "@/lib/api";
 import { Thumbnail } from "@/ui/Thumbnail";
 import { opening } from "@/lib/opening";
+import { opensElsewhere } from "@/lib/events";
 import { useEpisodeProgress } from "@/player/useEpisodeProgress";
 
 interface EpisodeCardProps {
@@ -40,7 +41,7 @@ const Card = ({ episode, playing, onOpen, resume = false }: EpisodeCardProps) =>
       className="episode-card press group/card min-w-0 flex-col rounded-[14px] p-2 pb-3 hover:bg-white/11 aria-busy:bg-white/11 data-playing:bg-white data-playing:text-on-white"
       onClick={(event) => {
         // Left to the browser: opening it in a tab or window of its own.
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        if (opensElsewhere(event)) {
           return;
         }
 

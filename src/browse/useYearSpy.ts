@@ -1,5 +1,6 @@
 import { isStacked, scrollerOf } from "@/lib/layout";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { onScroll } from "@/lib/events";
 
 // A year counts as reached this far below the bar.
 const REACH = 48;
@@ -53,15 +54,12 @@ export const useYearSpy = ({ panelRef, barRef, shown, listKey }: YearSpyOptions)
 
     sizes.observe(panel);
     update();
-    // Listen to both: which one scrolls depends on the layout, and turning a
-    // tablet changes it.
-    panel.addEventListener("scroll", update, { passive: true });
-    globalThis.addEventListener("scroll", update, { passive: true });
+
+    const stop = onScroll(panel, update);
 
     return () => {
       sizes.disconnect();
-      panel.removeEventListener("scroll", update);
-      globalThis.removeEventListener("scroll", update);
+      stop();
     };
     // `listKey` is a trigger: a new list starts from its own first year.
     // eslint-disable-next-line react/exhaustive-effect-dependencies

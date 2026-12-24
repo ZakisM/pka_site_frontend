@@ -2,27 +2,17 @@ import { Highlight } from "@/ui/Highlight";
 import type { PkaEvent } from "@/lib/api";
 import { formatTimestamp } from "@/lib/time";
 
-const NO_TERMS: string[] = [];
-
 interface MomentRowProps {
   event: PkaEvent;
   index: number;
   active: boolean;
-  past?: boolean;
-  terms?: string[];
-  className?: string;
+  past: boolean;
+  terms: string[];
+  className: string;
   onSeek: (seconds: number) => void;
 }
 
-export const MomentRow = ({
-  event,
-  index,
-  active,
-  past = false,
-  terms = NO_TERMS,
-  className = "",
-  onSeek,
-}: MomentRowProps) => (
+export const MomentRow = ({ event, index, active, past, terms, className, onSeek }: MomentRowProps) => (
   <button
     type="button"
     data-index={index}

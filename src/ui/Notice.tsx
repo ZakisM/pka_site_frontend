@@ -1,4 +1,4 @@
-import { HTTPError } from "@/lib/api";
+import { isMissing } from "@/lib/api";
 import { openFailure } from "@/lib/opening";
 import { reconnections } from "@/lib/connection";
 import { useEffect } from "react";
@@ -10,8 +10,6 @@ const buttonStyles = "press h-9 shrink-0 cursor-pointer rounded-[10px] px-3 font
 
 // The length of its fade-out (.notice in styles.css).
 const LEAVES_MS = 180;
-
-const isMissing = (error: unknown) => error instanceof HTTPError && [400, 404].includes(error.response.status);
 
 /**
  * Says that something picked didn't load, out of the way of the video that is
