@@ -169,7 +169,7 @@
     }
 
     @variant mobile {
-      scroll-margin-block: calc(var(--under-video) + 8px) calc(104px + env(safe-area-inset-bottom));
+      scroll-margin-block: calc(var(--under-video) + 8px) calc(24px + env(safe-area-inset-bottom));
     }
   }
 }

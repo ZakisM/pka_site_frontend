@@ -39,3 +39,35 @@ test("Enter puts the keyboard away, and plays nothing", async ({ page }) => {
   await page.waitForTimeout(300);
   await expect(page).toHaveURL("/watch/5?q=kyle");
 });
+
+test("search is an icon beside the others until it is used", async ({ page }) => {
+  await page.goto("/watch/5");
+
+  const box = searchBox(page);
+  const width = async () => (await box.locator("..").boundingBox())?.width ?? 0;
+  const random = page.getByRole("link", { name: "Random episode" });
+
+  expect(await width()).toBe(44);
+  await expect(random).toBeInViewport({ ratio: 1 });
+
+  // Opened and left alone, it closes again.
+  await box.tap();
+  await expect(box).toBeFocused();
+  expect(await width()).toBeGreaterThan(250);
+  await page.getByRole("button", { name: "Close search" }).tap();
+  await expect(box).not.toBeFocused();
+  expect(await width()).toBe(44);
+
+  // It stays open over its results, even without the keyboard.
+  await box.tap();
+  await box.fill("kyle");
+  await expect(page.locator("[data-hit]").first()).toBeVisible();
+  await box.press("Enter");
+  await expect(box).not.toBeFocused();
+  expect(await width()).toBeGreaterThan(250);
+  await expect(random).toBeHidden();
+
+  await page.getByRole("button", { name: "Close", exact: true }).tap();
+  await expect(random).toBeVisible();
+  expect(await width()).toBe(44);
+});

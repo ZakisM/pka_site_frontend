@@ -8,7 +8,7 @@
     inset 0 1px 0 rgb(255 255 255 / 0.1);
 }
 
-/* A solid surface floating over the page: the tabs, and a notice. */
+/* A solid surface floating over the page: a notice. */
 @utility floating {
   background: #2a2b2e;
   box-shadow:
@@ -56,7 +56,7 @@
 }
 
 /* Shows only its icon where the header is short of room, and keeps the words
-   for screen readers. Narrower still, the bar at the bottom shows both. */
+   for screen readers. */
 @utility nav-compact {
   @media (max-width: 899.98px) {
     @apply w-11 justify-center px-0;
@@ -68,13 +68,5 @@
     & > span {
       @apply sr-only;
     }
-  }
-}
-
-@utility tab-button {
-  @apply press flex h-12.5 cursor-pointer flex-col items-center justify-center gap-[3px] rounded-2xl text-[11.5px] font-medium whitespace-nowrap text-white/84 aria-pressed:bg-white aria-pressed:text-on-white;
-
-  & > svg {
-    @apply size-4.5;
   }
 }

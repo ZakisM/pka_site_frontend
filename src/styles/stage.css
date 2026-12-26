@@ -26,6 +26,17 @@
     margin-inline: auto;
     padding: 4px 0 28px;
 
+    /* An unfolded foldable, where the page would scroll the video away: only
+       what is under the title scrolls, as the panel does. */
+    @variant desktop {
+      @media (max-width: 899.98px) and (min-height: 560px) {
+        display: flex;
+        flex-direction: column;
+        height: calc(100dvh - var(--header-h));
+        min-height: 0;
+      }
+    }
+
     @variant mobile {
       --in: 100cqw;
       --video: 100cqw;
@@ -57,6 +68,7 @@
 
   .stage-video,
   .stage-bar {
+    flex-shrink: 0;
     width: var(--video);
     transform-origin: 0 0;
   }
@@ -240,6 +252,18 @@
     width: calc(var(--video) + 20px);
     margin: 26px -10px 0;
 
+    @variant desktop {
+      @media (max-width: 899.98px) and (min-height: 560px) {
+        flex: 1;
+        min-height: 0;
+        margin-top: 20px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        mask: linear-gradient(#000 calc(100% - 32px), transparent);
+      }
+    }
+
     @variant mobile {
       width: auto;
       margin: 30px calc(var(--pad) - 10px) 0;
@@ -262,6 +286,13 @@
     margin-top: 0;
     visibility: hidden;
 
+    /* Or, hidden, it would be tall enough to make the page scroll. */
+    @variant desktop {
+      @media (max-width: 899.98px) and (min-height: 560px) {
+        max-height: 36dvh;
+      }
+    }
+
     @variant mobile {
       display: none;
     }
@@ -270,6 +301,17 @@
   .stage[data-panel="results"] .stage-related {
     @variant mobile {
       display: none;
+    }
+  }
+
+  /* A phone on its side has room for the video and the panel, and nothing else:
+     a page that scrolled to the title would take the video away. */
+  .stage .stage-bar,
+  .stage .stage-related {
+    @variant desktop {
+      @media (max-height: 559.98px) and (pointer: coarse) {
+        display: none;
+      }
     }
   }
 }

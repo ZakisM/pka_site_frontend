@@ -23,7 +23,7 @@ export const Mark = ({ className = "" }: { className?: string }) => (
 export const Wordmark = () => (
   <span className="flex items-center gap-2.5 whitespace-nowrap select-none ">
     <Mark className="h-6 w-auto " />
-    <span className="text-[20px] font-bold tracking-[-0.045em] mobile:max-[599px]:hidden">
+    <span className="text-[20px] font-bold tracking-[-0.045em] max-[375px]:hidden">
       PKA <span className="font-medium">Index</span>
     </span>
   </span>

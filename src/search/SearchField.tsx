@@ -179,7 +179,11 @@ export const SearchField = () => {
           aria-label="Close"
           title="Close search (Esc)"
           className="press mr-1.5 h-8.5 shrink-0 cursor-pointer rounded-[9px] bg-white/14 px-3 hover:bg-white/23 mobile:mr-0.5 mobile:grid mobile:size-10 mobile:place-items-center mobile:bg-transparent mobile:px-0"
-          onClick={close}
+          onClick={() => {
+            close();
+            // Or on a phone the empty box would stay open.
+            inputRef.current?.blur();
+          }}
         >
           <span className="mobile:hidden">Close</span>
           <X aria-hidden className="size-4.5 desktop:hidden" />
@@ -197,6 +201,19 @@ export const SearchField = () => {
           }}
         >
           <X className="size-4 mobile:size-4.5" />
+        </button>
+      )}
+      {!searching && !value && (
+        <button
+          type="button"
+          aria-label="Close search"
+          className="search-cancel mr-0.5 size-10 shrink-0 cursor-pointer place-items-center"
+          onClick={(event) => {
+            inputRef.current?.blur();
+            event.currentTarget.blur();
+          }}
+        >
+          <X aria-hidden className="size-4.5" />
         </button>
       )}
       {!searching && !value && (

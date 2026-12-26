@@ -7,8 +7,6 @@ import { opensElsewhere } from "@/lib/events";
 import { playFrom } from "@/lib/intents";
 import { spinIcon } from "@/lib/motion";
 
-// The same three in the header and, stacked, in the bar at the bottom.
-
 export const EpisodesButton = ({ className }: { className: string }) => {
   const toggle = useToggleBrowse();
 

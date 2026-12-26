@@ -1,20 +1,20 @@
 import { EpisodesButton, RandomEpisodeLink, RandomMomentLink } from "./BrowseButtons";
+import { resetHome, usePanel } from "@/lib/panels";
 import { Info } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { SearchField } from "@/search/SearchField";
 import { Wordmark } from "./Wordmark";
 import { opensElsewhere } from "@/lib/events";
-import { resetHome } from "@/lib/panels";
 
-const NAV = "nav-button mobile:hidden";
+const NAV = "nav-button";
 
 /**
  * Wordmark and episodes, search in the middle, the random buttons. Short of
- * room, all three are icons on the right (`nav-compact`). Stacked,
- * only the wordmark and search stay up here; AppTabs has the rest.
+ * room, all three are icons on the right (`nav-compact`). On a phone search is
+ * one too, and opens over the others (`.search-field`).
  */
 export const AppHeader = () => (
-  <header className="app-header">
+  <header className="app-header" data-searching={usePanel() === "search" || undefined}>
     <div className="flex items-center gap-4 max-[899px]:gap-2.5 min-[1240px]:gap-4.5">
       <Link
         to="/"
@@ -33,7 +33,7 @@ export const AppHeader = () => (
       <EpisodesButton className={`${NAV} max-[900px]:hidden`} />
     </div>
     <SearchField />
-    <div className="flex items-center justify-end gap-1 desktop:-mr-3">
+    <div className="header-icons flex items-center justify-end gap-1 max-[600px]:gap-0 desktop:-mr-3">
       {/* With the other icons, where it is one too. */}
       <EpisodesButton className={`${NAV} nav-compact min-[900px]:hidden`} />
       <RandomEpisodeLink className={`${NAV} nav-compact`} />

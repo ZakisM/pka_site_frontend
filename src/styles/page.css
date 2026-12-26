@@ -1,4 +1,4 @@
-/* The page around the stage: its light, header, tabs, notices, and About. */
+/* The page around the stage: its light, header, notices, and About. */
 
 @layer components {
   .ambient {
@@ -98,51 +98,58 @@
     }
   }
 
-  .app-tabs {
-    position: fixed;
-    inset: auto 16px calc(12px + env(safe-area-inset-bottom)) 16px;
-    z-index: 40;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 3px;
-    max-width: 420px;
-    margin-inline: auto;
-    padding: 4px;
-    border-radius: 20px;
-    @apply floating;
+  /* Only for the box that opens on a phone. */
+  .search-cancel {
+    display: none;
+  }
 
-    @variant mobile {
-      display: grid;
+  /* A phone has no room for the box and the buttons. Search is an icon with them,
+     which is the input itself, so that a tap on it brings up the keyboard. In use,
+     the box covers all but the logo. */
+  @media (max-width: 599.98px) {
+    .search-field {
+      justify-self: end;
+      width: 44px;
+    }
 
-      @media (max-height: 479.98px) {
-        position: static;
-        margin: 24px auto;
+    .app-header:not([data-searching]) .search-field:not(:focus-within) {
+      overflow: hidden;
+      background: none;
+      box-shadow: none;
+
+      & > input {
+        color: transparent;
+        cursor: pointer;
+
+        &::placeholder {
+          color: transparent;
+        }
+      }
+
+      & > button {
+        display: none;
       }
     }
-  }
 
-  /* Fades the page out behind the bar rather than cutting it off. */
-  .app-tabs::before {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: -1;
-    height: calc(104px + env(safe-area-inset-bottom));
-    background: linear-gradient(transparent, var(--color-bg) 62%);
-    content: "";
-    pointer-events: none;
-
-    @media (max-height: 479.98px) {
-      display: none;
+    .app-header[data-searching] .search-field,
+    .app-header .search-field:focus-within {
+      position: absolute;
+      inset: auto var(--pad) auto calc(var(--pad) + 32px);
+      justify-self: stretch;
+      z-index: 1;
+      width: auto;
+      /* Solid, over the buttons. */
+      background: #2a2b2e;
     }
-  }
 
-  .app-tabs::after {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: inherit;
-    box-shadow: inherit;
-    content: "";
+    .search-field:focus-within > .search-cancel {
+      display: grid;
+    }
+
+    /* Out of reach behind the box. */
+    .app-header[data-searching] .header-icons {
+      visibility: hidden;
+    }
   }
 
   /* Aligned with the header: three short sections, and a long one below. */
@@ -176,13 +183,9 @@
         grid-template-columns: minmax(0, 1fr);
       }
     }
-
-    @variant mobile {
-      padding-bottom: 120px;
-    }
   }
 
-  /* At the bottom of the page, clear of the player and above the tabs. */
+  /* At the bottom of the page, clear of the player. */
   .notice {
     position: fixed;
     inset: auto 16px calc(20px + env(safe-area-inset-bottom)) 16px;
@@ -190,10 +193,6 @@
     display: flex;
     justify-content: center;
     pointer-events: none;
-
-    @variant mobile {
-      bottom: calc(86px + env(safe-area-inset-bottom));
-    }
 
     /* On a phone held sideways the video reaches the bottom, and nothing may
        cover the player: over the panel instead. */

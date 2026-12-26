@@ -5,18 +5,17 @@ import { isStacked } from "@/lib/layout";
 // Space kept clear at the edges of the visible part.
 const EDGE_PX = 8;
 
-/** The part of the screen the page shows in: between the video and the bottom bar. */
+/** The part of the screen the page shows in: under the video. */
 const openPart = () => {
   const video = document.querySelector(".stage-video");
-  const tabs = document.querySelector(".app-tabs");
 
   // On a very short screen the video scrolls with the page, so following the
   // moments would scroll it away.
-  if (!video || !tabs || getComputedStyle(video).position !== "sticky") {
+  if (!video || getComputedStyle(video).position !== "sticky") {
     return null;
   }
 
-  return { top: video.getBoundingClientRect().bottom + EDGE_PX, bottom: tabs.getBoundingClientRect().top - EDGE_PX };
+  return { top: video.getBoundingClientRect().bottom + EDGE_PX, bottom: globalThis.innerHeight - EDGE_PX };
 };
 
 /**
