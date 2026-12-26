@@ -95,7 +95,7 @@
 
     @variant mobile {
       align-items: center;
-      gap: 10px;
+      gap: 8px 10px;
     }
 
     @variant desktop {
@@ -140,7 +140,7 @@
     letter-spacing: -0.035em;
 
     @variant mobile {
-      font-size: clamp(20px, 5.6vw, 26px);
+      font-size: clamp(19px, 5.1vw, 26px);
       line-height: 1.16;
       text-wrap: pretty;
     }
@@ -208,7 +208,7 @@
   .stage .stage-bar {
     @variant mobile {
       width: auto;
-      padding: 18px var(--pad) 0;
+      padding: 14px var(--pad) 0;
     }
   }
 

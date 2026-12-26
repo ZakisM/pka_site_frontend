@@ -121,7 +121,8 @@
     }
 
     @variant mobile {
-      padding: 13px 8px;
+      gap: 12px;
+      padding: 12px 8px;
       font-size: 16px;
     }
 

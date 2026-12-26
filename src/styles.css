@@ -112,6 +112,12 @@
     @variant mobile {
       --header-h: 60px;
 
+      /* A phone, where the header and the video stay on screen: every pixel here
+         comes out of the list. */
+      @media (max-width: 599.98px) {
+        --header-h: 52px;
+      }
+
       @media (min-width: 600px) {
         --pad: 24px;
       }

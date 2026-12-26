@@ -9,7 +9,8 @@ import { resetHome } from "@/lib/panels";
 const NAV = "nav-button mobile:hidden";
 
 /**
- * Wordmark and episodes, search in the middle, the random buttons. Stacked,
+ * Wordmark and episodes, search in the middle, the random buttons. Short of
+ * room, all three are icons on the right (`nav-compact`). Stacked,
  * only the wordmark and search stay up here; AppTabs has the rest.
  */
 export const AppHeader = () => (
@@ -29,10 +30,12 @@ export const AppHeader = () => (
       >
         <Wordmark />
       </Link>
-      <EpisodesButton className={NAV} />
+      <EpisodesButton className={`${NAV} max-[900px]:hidden`} />
     </div>
     <SearchField />
     <div className="flex items-center justify-end gap-1 desktop:-mr-3">
+      {/* With the other icons, where it is one too. */}
+      <EpisodesButton className={`${NAV} nav-compact min-[900px]:hidden`} />
       <RandomEpisodeLink className={`${NAV} nav-compact`} />
       <RandomMomentLink className={`${NAV} nav-compact`} />
       {/* YouTube's API terms want the privacy notice reachable from every

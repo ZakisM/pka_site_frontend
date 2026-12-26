@@ -13,7 +13,7 @@
     }
 
     @variant mobile {
-      margin: 16px var(--pad) 0;
+      margin: 12px var(--pad) 0;
     }
   }
 

@@ -231,3 +231,22 @@ for (const { name, width, height, beside } of DEVICES) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+// It was a word by itself on the left, with the others as icons on the right.
+for (const width of [690, 750, 899]) {
+  test(`at ${width}px wide, All episodes is an icon beside the other two`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto(`/watch/${TARGET.episode}`);
+
+    const button = page.getByRole("button", { name: "All episodes" });
+
+    await expect(button).toHaveCount(1);
+
+    const all = await button.boundingBox();
+    const random = await page.getByRole("link", { name: "Random episode" }).boundingBox();
+
+    expect(all?.y).toBe(random?.y);
+    expect(all?.width).toBe(random?.width);
+    expect((random?.x ?? 0) - ((all?.x ?? 0) + (all?.width ?? 0))).toBeLessThanOrEqual(8);
+  });
+}

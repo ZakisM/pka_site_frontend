@@ -127,7 +127,7 @@ export const SearchField = () => {
         ref={inputRef}
         type="text"
         value={value}
-        placeholder="Search episodes and moments"
+        placeholder="Search every moment"
         aria-label="Search every episode and moment"
         autoComplete="off"
         spellCheck={false}

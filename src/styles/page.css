@@ -53,7 +53,7 @@
       top: 0;
       z-index: 30;
       grid-template-columns: auto minmax(0, 1fr) auto;
-      gap: 14px;
+      gap: 10px;
       max-width: none;
       /* Solid, because a blur would be recalculated on every frame of a scroll. */
       background: var(--color-bg);

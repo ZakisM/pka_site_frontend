@@ -13,7 +13,13 @@ export const EpisodesButton = ({ className }: { className: string }) => {
   const toggle = useToggleBrowse();
 
   return (
-    <button type="button" aria-pressed={usePanel() === "browse"} className={className} onClick={toggle}>
+    <button
+      type="button"
+      aria-pressed={usePanel() === "browse"}
+      className={className}
+      title="All episodes"
+      onClick={toggle}
+    >
       <LayoutGrid aria-hidden />
       <span>All episodes</span>
     </button>
