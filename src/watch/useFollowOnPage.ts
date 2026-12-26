@@ -1,26 +1,31 @@
+import { isStacked, momentsScrollerOf } from "@/lib/layout";
 import { useLayoutEffect, useRef } from "react";
 import { glideScroll } from "./glideScroll";
-import { isStacked } from "@/lib/layout";
 
 // Space kept clear at the edges of the visible part.
 const EDGE_PX = 8;
 
-/** The part of the screen the page shows in: between the video and the bottom bar. */
-const openPart = () => {
+/** The part of the screen the moments show in: their card, or the page under the video. */
+const openPart = (scroller: Element) => {
+  if (scroller !== document.scrollingElement) {
+    const { top, bottom } = scroller.getBoundingClientRect();
+
+    return { top: top + EDGE_PX, bottom: bottom - EDGE_PX };
+  }
+
   const video = document.querySelector(".stage-video");
-  const tabs = document.querySelector(".app-tabs");
 
   // On a very short screen the video scrolls with the page, so following the
   // moments would scroll it away.
-  if (!video || !tabs || getComputedStyle(video).position !== "sticky") {
+  if (!video || getComputedStyle(video).position !== "sticky") {
     return null;
   }
 
-  return { top: video.getBoundingClientRect().bottom + EDGE_PX, bottom: tabs.getBoundingClientRect().top - EDGE_PX };
+  return { top: video.getBoundingClientRect().bottom + EDGE_PX, bottom: globalThis.innerHeight - EDGE_PX };
 };
 
 /**
- * When stacked, scrolls the page to the playing moment: whenever the video is
+ * When stacked, scrolls to the playing moment: whenever the video is
  * scrubbed or a moment is picked, and as it plays on for as long as the reader
  * is still at the playing moment. A reader who has scrolled away is left alone.
  */
@@ -34,11 +39,14 @@ export const useFollowOnPage = (listRef: React.RefObject<HTMLDivElement | null>,
 
     previousRef.current = activeIndex;
 
-    if (!list || previous === null || previous === activeIndex || !isStacked()) {
+    const card = list?.parentElement;
+
+    if (!list || !card || previous === null || previous === activeIndex || !isStacked()) {
       return;
     }
 
-    const open = openPart();
+    const scroller = momentsScrollerOf(card);
+    const open = openPart(scroller);
     const rowAt = (index: number) =>
       list.querySelector<HTMLElement>(`[data-index="${index}"]`)?.getBoundingClientRect();
     const row = rowAt(activeIndex);
@@ -58,11 +66,10 @@ export const useFollowOnPage = (listRef: React.RefObject<HTMLDivElement | null>,
       return;
     }
 
-    const page = document.scrollingElement;
-
-    if (page instanceof HTMLElement) {
+    if (scroller instanceof HTMLElement) {
       stopRef.current?.();
-      stopRef.current = glideScroll(page, page.scrollTop + row.top - open.top - (open.bottom - open.top) / 4) ?? null;
+      stopRef.current =
+        glideScroll(scroller, scroller.scrollTop + row.top - open.top - (open.bottom - open.top) / 4) ?? null;
     }
   }, [listRef, activeIndex]);
 

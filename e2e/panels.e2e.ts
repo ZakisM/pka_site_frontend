@@ -184,6 +184,11 @@ const DEVICES = [
   { name: "a small phone sideways", width: 667, height: 375, beside: true },
   { name: "a phone sideways", width: 844, height: 390, beside: true },
   { name: "a foldable unfolded", width: 791, height: 720, beside: true },
+  // As their browsers show them: with the toolbars, then with them scrolled away.
+  { name: "a foldable unfolded and upright", width: 750, height: 720, beside: true },
+  { name: "a narrower foldable unfolded and upright", width: 690, height: 716, beside: true },
+  { name: "a narrower foldable without its toolbars", width: 690, height: 796, beside: true },
+  { name: "a small tablet upright", width: 744, height: 954, beside: false },
   { name: "a tablet upright", width: 820, height: 1180, beside: false },
   { name: "a tablet sideways", width: 1180, height: 820, beside: true },
 ];
@@ -224,5 +229,24 @@ for (const { name, width, height, beside } of DEVICES) {
     expect(played?.width).toBeGreaterThanOrEqual(200);
     expect(played?.height).toBeGreaterThanOrEqual(200);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+// It was a word by itself on the left, with the others as icons on the right.
+for (const width of [690, 750, 899]) {
+  test(`at ${width}px wide, All episodes is an icon beside the other two`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto(`/watch/${TARGET.episode}`);
+
+    const button = page.getByRole("button", { name: "All episodes" });
+
+    await expect(button).toHaveCount(1);
+
+    const all = await button.boundingBox();
+    const random = await page.getByRole("link", { name: "Random episode" }).boundingBox();
+
+    expect(all?.y).toBe(random?.y);
+    expect(all?.width).toBe(random?.width);
+    expect((random?.x ?? 0) - ((all?.x ?? 0) + (all?.width ?? 0))).toBeLessThanOrEqual(8);
   });
 }

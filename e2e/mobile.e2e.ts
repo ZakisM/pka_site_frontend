@@ -165,29 +165,24 @@ test("turned on its side and back, the list stays at what was looked at", async 
   await inSight();
 });
 
-// The bar at the bottom covered the result.
-test("a result picked low on the screen is clear of the bar at the bottom", async ({ page }) => {
+test("a result picked half off the bottom of the screen comes into view", async ({ page }) => {
   await page.goto("/watch/1?q=taylor");
 
   const hit = page.locator("[data-hit]").nth(9);
 
   await expect(hit).toBeVisible();
   await hit.evaluate((element) => {
-    window.scrollBy(
-      0,
-      element.getBoundingClientRect().bottom -
-        (document.querySelector(".app-tabs")?.getBoundingClientRect().top ?? 0) +
-        4,
-    );
+    window.scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight + 4);
   });
   await hit.tap();
   await expect(page.locator(".stage")).toHaveAttribute("data-panel", "results");
   await page.waitForTimeout(300);
 
-  const bar = await page.locator(".app-tabs").boundingBox();
   const picked = await page.locator("[data-hit][data-active]").boundingBox();
 
-  expect((picked?.y ?? 9999) + (picked?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0);
+  expect((picked?.y ?? 9999) + (picked?.height ?? 0)).toBeLessThanOrEqual(
+    await page.evaluate(() => window.innerHeight),
+  );
 });
 
 test("scrubbing brings the moment playing into view, and playing on leaves a reader be", async ({ page }) => {
@@ -211,9 +206,8 @@ test("scrubbing brings the moment playing into view, and playing on leaves a rea
     page.locator("aside [data-active]").evaluate((row) => {
       const { top, bottom } = row.getBoundingClientRect();
       const video = document.querySelector(".stage-video")?.getBoundingClientRect().bottom ?? 0;
-      const bar = document.querySelector(".app-tabs")?.getBoundingClientRect().top ?? 0;
 
-      return top >= video && bottom <= bar;
+      return top >= video && bottom <= window.innerHeight;
     });
 
   await scrubTo(30);
@@ -222,12 +216,15 @@ test("scrubbing brings the moment playing into view, and playing on leaves a rea
   expect(await clear()).toBe(true);
 
   // Scroll past the list just as the next moment starts.
-  await page.evaluate(() => window.scrollBy(0, 1200));
+  const card = page.locator("aside");
 
-  const at = await page.evaluate(() => window.scrollY);
+  await card.evaluate((element) => element.scrollBy(0, 1200));
 
+  const at = await card.evaluate((element) => element.scrollTop);
+
+  expect(at).toBeGreaterThan(1000);
   await scrubTo(6);
-  expect(await page.evaluate(() => window.scrollY)).toBe(at);
+  expect(await card.evaluate((element) => element.scrollTop)).toBe(at);
 });
 
 test("far down a long list, turning it on its side and back stays there", async ({ page }) => {

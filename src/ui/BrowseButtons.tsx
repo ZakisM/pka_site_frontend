@@ -7,13 +7,17 @@ import { opensElsewhere } from "@/lib/events";
 import { playFrom } from "@/lib/intents";
 import { spinIcon } from "@/lib/motion";
 
-// The same three in the header and, stacked, in the bar at the bottom.
-
 export const EpisodesButton = ({ className }: { className: string }) => {
   const toggle = useToggleBrowse();
 
   return (
-    <button type="button" aria-pressed={usePanel() === "browse"} className={className} onClick={toggle}>
+    <button
+      type="button"
+      aria-pressed={usePanel() === "browse"}
+      className={className}
+      title="All episodes"
+      onClick={toggle}
+    >
       <LayoutGrid aria-hidden />
       <span>All episodes</span>
     </button>

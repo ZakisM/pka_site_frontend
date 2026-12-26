@@ -1,7 +1,6 @@
 import { Outlet, createRootRouteWithContext, useRouterState } from "@tanstack/react-router";
 import { useLayoutEffect, useRef } from "react";
 import { AppHeader } from "@/ui/AppHeader";
-import { AppTabs } from "@/ui/AppTabs";
 import { Notice } from "@/ui/Notice";
 import type { QueryClient } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
@@ -38,7 +37,6 @@ const RootComponent = () => {
       <div ref={pageRef}>
         <Outlet />
       </div>
-      <AppTabs />
       <Notice />
       <ReactQueryDevtools buttonPosition="bottom-left" />
       <TanStackRouterDevtools position="bottom-right" />
