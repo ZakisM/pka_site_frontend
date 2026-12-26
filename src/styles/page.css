@@ -57,11 +57,11 @@
       max-width: none;
       /* Solid, because a blur would be recalculated on every frame of a scroll. */
       background: var(--color-bg);
+    }
 
-      /* Too short to spare the room. */
-      @media (max-height: 479.98px) {
-        position: static;
-      }
+    /* Too short to spare the room. */
+    @variant loose {
+      position: static;
     }
   }
 

@@ -49,6 +49,15 @@ export const SearchPanel = ({ query, shown, playingEpisode, playing }: SearchPan
         data-shown={shown}
         inert={!shown}
         data-scroll-restoration-id="search-results"
+        // A phone's keyboard covers most of the results: looking through them
+        // puts it away.
+        onTouchMove={() => {
+          const box = document.activeElement;
+
+          if (box instanceof HTMLElement && box.dataset.searchInput !== undefined) {
+            box.blur();
+          }
+        }}
         className="@container/results panel-scroll panel-in panel-fade px-3 mobile:px-2 pt-6 pb-9 mobile:pt-4"
       >
         <SearchResults query={query} scrollRoot={panelRef} playingEpisode={playingEpisode} playing={playing} />

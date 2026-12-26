@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { isStacked } from "@/lib/layout";
+import { pageScrolls } from "@/lib/layout";
 
 /**
  * A ref for an element at the end of a list; `onReach` runs whenever it comes
@@ -32,7 +32,7 @@ export const useSentinel = ({ onReach, enabled, generation, scrollRoot }: Sentin
           onReach();
         }
       },
-      { root: isStacked() ? null : (scrollRoot?.current ?? null), rootMargin: "1200px 0px" },
+      { root: pageScrolls() ? null : (scrollRoot?.current ?? null), rootMargin: "1200px 0px" },
     );
 
     observer.observe(sentinel);

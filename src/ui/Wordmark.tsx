@@ -20,8 +20,9 @@ export const Mark = ({ className = "" }: { className?: string }) => (
   </svg>
 );
 
+// A logo, so a phone's larger text setting leaves it alone: it ran into the search icon.
 export const Wordmark = () => (
-  <span className="flex items-center gap-2.5 whitespace-nowrap select-none ">
+  <span className="flex items-center gap-2.5 whitespace-nowrap select-none [-webkit-text-size-adjust:none] [text-size-adjust:none]">
     <Mark className="h-6 w-auto " />
     <span className="text-[20px] font-bold tracking-[-0.045em] max-[375px]:hidden">
       PKA <span className="font-medium">Index</span>

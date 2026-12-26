@@ -1,7 +1,7 @@
 import { readJson, writeJson } from "@/lib/storage";
 import { useLayoutEffect, useRef } from "react";
-import { isStacked } from "@/lib/layout";
 import { listLeftAt } from "@/lib/panels";
+import { pageScrolls } from "@/lib/layout";
 
 const KEY = "episodes-scroll";
 const session = () => sessionStorage;
@@ -36,7 +36,7 @@ export const useListScroll = (panelRef: React.RefObject<HTMLDivElement | null>, 
       return;
     }
 
-    if (loaded && !movedRef.current && !isStacked() && listLeftAt.get() > panel.scrollTop) {
+    if (loaded && !movedRef.current && !pageScrolls() && listLeftAt.get() > panel.scrollTop) {
       panel.scrollTop = listLeftAt.get();
     }
 

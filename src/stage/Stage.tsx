@@ -1,6 +1,6 @@
 import { displayTitle, numberBeside } from "@/lib/titles";
-import { isStacked, useStacked } from "@/lib/layout";
 import { markRecent, usePosition } from "@/player/watchHistory";
+import { pageScrolls, useStacked } from "@/lib/layout";
 import { playedVideo, startingOver } from "@/player/playerState";
 import { stageShown, useCloseSearch, usePanel, useStageShape, useToggleBrowse } from "@/lib/panels";
 import { useActiveMoment, useStartRequest } from "@/watch/useWatchState";
@@ -123,7 +123,7 @@ export const Stage = ({ episode, home, urlTimestamp }: StageProps) => {
 
     // The page is what scrolls: an episode starts at its top. (Results go back
     // to where they were by themselves.)
-    if (next === "episode" && isStacked()) {
+    if (next === "episode" && pageScrolls()) {
       globalThis.scrollTo({ top: 0, behavior: "instant" });
     }
   };

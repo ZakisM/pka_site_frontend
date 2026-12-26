@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { MomentList } from "./MomentList";
 import type { PkaEvent } from "@/lib/api";
 import { flushSync } from "react-dom";
-import { momentsScrollerOf } from "@/lib/layout";
+import { scrollerOf } from "@/lib/layout";
 import { useOwnScroll } from "./useFollowActive";
 
 // When stacked, only the moments around the playing one show until all are
@@ -40,7 +40,7 @@ export const MomentsRail = ({ events, activeIndex, terms, shown, children }: Mom
 
     // Synchronously, to measure how far it moved.
     flushSync(() => setExpanded(true));
-    momentsScrollerOf(card).scrollTop += (playing?.getBoundingClientRect().top ?? 0) - before;
+    scrollerOf(card).scrollTop += (playing?.getBoundingClientRect().top ?? 0) - before;
   };
 
   const windowed = !expanded;

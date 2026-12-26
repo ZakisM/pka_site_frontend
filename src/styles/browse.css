@@ -10,7 +10,8 @@
     --panel-h: 0px;
     --cols: 2;
     --card-gap: 4px;
-    /* Three lines of title and one of facts. */
+    /* Three lines of title and one of facts, until it is measured
+       (browse/useWordsHeight). */
     --words: 76px;
 
     left: auto;
@@ -24,12 +25,16 @@
     @variant mobile {
       --card-gap: 2px;
 
+      left: 0;
       width: auto;
       height: auto;
       /* The cards' own inset makes up the rest of the margin. */
       padding-inline: calc(var(--pad) - 8px);
-      contain: none;
       mask: none;
+    }
+
+    @variant loose {
+      contain: none;
     }
   }
 
@@ -40,7 +45,7 @@
     scroll-margin-top: 112px;
 
     @variant mobile {
-      scroll-margin-top: calc(var(--under-video) + 68px);
+      scroll-margin-top: 68px;
     }
   }
 
@@ -100,7 +105,7 @@
 
     @variant mobile {
       position: sticky;
-      top: var(--under-video);
+      top: 0;
       z-index: 5;
       max-width: none;
       margin-inline: calc(8px - var(--pad));

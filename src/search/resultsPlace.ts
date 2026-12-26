@@ -1,4 +1,4 @@
-import { isStacked, scrollerOf, unpin } from "@/lib/layout";
+import { pageScrolls, scrollerOf, unpin } from "@/lib/layout";
 import type { SearchSort } from "@/lib/api";
 import { firstResultFrom } from "@/lib/inView";
 import { showNear } from "./farAway";
@@ -23,7 +23,7 @@ const keyOf = (query: string, sort: SearchSort) => `${sort}|${query}`;
 const TOP_PX = 8;
 
 const viewTop = (panel: HTMLElement) => {
-  if (!isStacked()) {
+  if (!pageScrolls()) {
     return panel.getBoundingClientRect().top;
   }
 

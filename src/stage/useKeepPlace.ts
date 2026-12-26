@@ -1,4 +1,4 @@
-import { isStacked, onLayoutFlip, scrollerOf } from "@/lib/layout";
+import { onLayoutFlip, pageScrolls, scrollerOf } from "@/lib/layout";
 import { firstResultFrom } from "@/lib/inView";
 import { placeInWall } from "@/lib/wall";
 import { useEffect } from "react";
@@ -111,7 +111,7 @@ export const useKeepPlace = (stageRef: React.RefObject<HTMLElement | null>) => {
     const sizes = new ResizeObserver(() => {
       const now = rowsOf(stageRef.current);
 
-      if (rows !== "" && now !== "" && now !== rows && !isStacked()) {
+      if (rows !== "" && now !== "" && now !== rows && !pageScrolls()) {
         place?.restore();
       }
 
