@@ -216,12 +216,15 @@ test("scrubbing brings the moment playing into view, and playing on leaves a rea
   expect(await clear()).toBe(true);
 
   // Scroll past the list just as the next moment starts.
-  await page.evaluate(() => window.scrollBy(0, 1200));
+  const card = page.locator("aside");
 
-  const at = await page.evaluate(() => window.scrollY);
+  await card.evaluate((element) => element.scrollBy(0, 1200));
 
+  const at = await card.evaluate((element) => element.scrollTop);
+
+  expect(at).toBeGreaterThan(1000);
   await scrubTo(6);
-  expect(await page.evaluate(() => window.scrollY)).toBe(at);
+  expect(await card.evaluate((element) => element.scrollTop)).toBe(at);
 });
 
 test("far down a long list, turning it on its side and back stays there", async ({ page }) => {

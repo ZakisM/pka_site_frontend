@@ -45,3 +45,28 @@ test("unfolded, the other episodes scroll by themselves under the video", async 
   await expect(last).toBeInViewport({ ratio: 0.9 });
   expect(await videoTop(page)).toBe(before);
 });
+
+// The page slid the title and the moments up under the video.
+test("upright, the moments scroll inside their card, and the title stays", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto(`/watch/${TARGET.episode}`);
+
+  const card = page.getByRole("complementary", { name: "Moments" });
+  const title = page.getByRole("heading", { level: 1 });
+  const other = card.locator("a").last();
+
+  await expect(other).toBeAttached();
+
+  const before = await title.boundingBox();
+
+  await other.scrollIntoViewIfNeeded();
+  await expect(other).toBeInViewport({ ratio: 0.9 });
+  expect(await title.boundingBox()).toEqual(before);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBe(0);
+
+  // The next episode starts at its first moment, not where this one was left.
+  await other.tap();
+  await expect(page).not.toHaveURL(new RegExp(`/${TARGET.episode}$`, "u"));
+  await page.waitForTimeout(500);
+  expect(await card.evaluate((element) => element.scrollTop)).toBe(0);
+});

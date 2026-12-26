@@ -79,7 +79,7 @@ export const ResultGroup = ({ group, query, terms, watching, playing, openedAs, 
           }}
           // Only its title matched: the arrow keys stop here instead (useHitKeys).
           data-hit={hits.length === 0 ? [number, title].filter(Boolean).join(", ") : undefined}
-          className={`press scroll-my-12 hover:bg-white/11 data-selected:bg-white/11 mobile:scroll-mt-[calc(var(--under-video)+8px)] ${episodeGrid}`}
+          className={`press scroll-my-12 hover:bg-white/11 data-selected:bg-white/11 mobile:scroll-mt-[calc(var(--under-video)+20px)] ${episodeGrid}`}
         >
           <Thumbnail episodeNumber={episode.episodeNumber} videoId={episode.videoId} progress={progress} />
           <span className="min-w-0">

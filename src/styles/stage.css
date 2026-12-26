@@ -56,6 +56,22 @@
     }
   }
 
+  /* An episode's moments scroll inside their own card, with the video and the
+     title above them held still: scrolling the page slid them under the video.
+     Results and the episode list, with far more to see, still use the page. */
+  .stage[data-panel="moments"] {
+    @variant mobile {
+      @media (min-height: 480px) {
+        display: flex;
+        flex-direction: column;
+        height: calc(100dvh - var(--header-h));
+        min-height: 0;
+        /* Takes back the room the page leaves at its end. */
+        margin-bottom: calc(-28px - env(safe-area-inset-bottom));
+      }
+    }
+  }
+
   /* Search results beside the video, once one of them is playing. */
   .stage[data-panel="results"] {
     --side: min(max(var(--rail), min(540px, var(--in) * 0.42)), var(--in) - var(--gap) - 356px);
@@ -78,6 +94,7 @@
       position: sticky;
       top: var(--header-h);
       z-index: 20;
+      flex-shrink: 0;
       background: var(--color-bg);
 
       @media (max-height: 479.98px) {
@@ -155,6 +172,17 @@
       font-size: clamp(19px, 5.1vw, 26px);
       line-height: 1.16;
       text-wrap: pretty;
+    }
+  }
+
+  /* Short phones: one line of title, so that a few moments fit under it. */
+  .stage .episode-title {
+    @variant mobile {
+      @media (max-height: 599.98px) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-wrap: nowrap;
+      }
     }
   }
 
@@ -263,11 +291,6 @@
         mask: linear-gradient(#000 calc(100% - 32px), transparent);
       }
     }
-
-    @variant mobile {
-      width: auto;
-      margin: 30px calc(var(--pad) - 10px) 0;
-    }
   }
 
   /* Hidden, except while stage/barSwap animates it away. */
@@ -291,16 +314,6 @@
       @media (max-width: 899.98px) and (min-height: 560px) {
         max-height: 36dvh;
       }
-    }
-
-    @variant mobile {
-      display: none;
-    }
-  }
-
-  .stage[data-panel="results"] .stage-related {
-    @variant mobile {
-      display: none;
     }
   }
 

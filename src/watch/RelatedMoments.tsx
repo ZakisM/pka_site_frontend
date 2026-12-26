@@ -53,14 +53,16 @@ interface RelatedMomentsProps {
   // The moment now playing, if one is.
   moment: PkaEvent | undefined;
   // Hidden, because a wide panel needs the room.
-  away: boolean;
+  away?: boolean;
+  // At the end of the moments' card on a phone, rather than under the video.
+  inPanel?: boolean;
 }
 
 /**
  * What to watch next: other episodes where the playing moment's subject came
  * up, topped up with neighbouring episodes so there are always the same number.
  */
-export const RelatedMoments = ({ episodeNumber, moment, away }: RelatedMomentsProps) => {
+export const RelatedMoments = ({ episodeNumber, moment, away = false, inPanel = false }: RelatedMomentsProps) => {
   const { data: related = [] } = useQuery(relatedQuery(episodeNumber, moment?.timestamp));
   const { data: episodes = [] } = useQuery(allEpisodesQuery);
   const listed = new Set(related.map((item) => item.episode.episodeNumber));
@@ -77,7 +79,11 @@ export const RelatedMoments = ({ episodeNumber, moment, away }: RelatedMomentsPr
   }
 
   return (
-    <section data-away={away || undefined} inert={away} className="stage-related @container">
+    <section
+      data-away={away || undefined}
+      inert={away}
+      className={`${inPanel ? "panel-related" : "stage-related"} @container`}
+    >
       <h2 className="mb-2 px-2.5 text-[20px] font-semibold tracking-[-0.03em]">
         {related.length > 0 ? "In other episodes" : "More episodes"}
       </h2>

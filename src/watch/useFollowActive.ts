@@ -48,7 +48,7 @@ const restingPlace = (list: HTMLElement, index: number) => {
  * after this hook has already placed the playing moment. The router's listener
  * runs before any added here, so this one can put the list back.
  */
-const useOwnScroll = (listRef: React.RefObject<HTMLDivElement | null>) => {
+export const useOwnScroll = (listRef: React.RefObject<HTMLElement | null>) => {
   const router = useRouter();
   const ownTopRef = useRef(0);
 

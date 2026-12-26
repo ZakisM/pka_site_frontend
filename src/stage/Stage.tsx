@@ -1,4 +1,5 @@
 import { displayTitle, numberBeside } from "@/lib/titles";
+import { isStacked, useStacked } from "@/lib/layout";
 import { markRecent, usePosition } from "@/player/watchHistory";
 import { playedVideo, startingOver } from "@/player/playerState";
 import { stageShown, useCloseSearch, usePanel, useStageShape, useToggleBrowse } from "@/lib/panels";
@@ -17,7 +18,6 @@ import { SEEN_TO_GO_MS } from "@/lib/motion";
 import { SearchPanel } from "@/search/SearchPanel";
 import type { Tab } from "./PanelTabs";
 import { Timeline } from "@/watch/Timeline";
-import { isStacked } from "@/lib/layout";
 import { searchTerms } from "@/lib/searchTerms";
 import { thumbnailUrl } from "@/lib/youtube";
 import { useKeepPlace } from "./useKeepPlace";
@@ -140,6 +140,7 @@ export const Stage = ({ episode, home, urlTimestamp }: StageProps) => {
 
   // The same for what is under the video, which leaves and returns with it.
   const relatedOpened = useOnce(!wide);
+  const stacked = useStacked();
   const lastQuery = useLinger(query, SEEN_TO_GO_MS);
 
   // Rendered ahead of time while the page is idle, so that it opens at once.
@@ -190,7 +191,9 @@ export const Stage = ({ episode, home, urlTimestamp }: StageProps) => {
                   activeIndex={activeIndex}
                   terms={terms}
                   shown={momentsShown}
-                />
+                >
+                  {stacked && <RelatedMoments inPanel episodeNumber={episodeNumber} moment={active} />}
+                </MomentsRail>
                 {lastQuery !== undefined && (
                   <SearchPanel
                     query={lastQuery}
@@ -203,7 +206,7 @@ export const Stage = ({ episode, home, urlTimestamp }: StageProps) => {
               </div>
             </div>
           </div>
-          {relatedOpened && <RelatedMoments away={wide} episodeNumber={episodeNumber} moment={active} />}
+          {relatedOpened && !stacked && <RelatedMoments away={wide} episodeNumber={episodeNumber} moment={active} />}
         </main>
       </div>
     </>
