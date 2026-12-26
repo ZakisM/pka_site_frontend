@@ -184,6 +184,11 @@ const DEVICES = [
   { name: "a small phone sideways", width: 667, height: 375, beside: true },
   { name: "a phone sideways", width: 844, height: 390, beside: true },
   { name: "a foldable unfolded", width: 791, height: 720, beside: true },
+  // As their browsers show them: with the toolbars, then with them scrolled away.
+  { name: "a foldable unfolded and upright", width: 750, height: 720, beside: true },
+  { name: "a narrower foldable unfolded and upright", width: 690, height: 716, beside: true },
+  { name: "a narrower foldable without its toolbars", width: 690, height: 796, beside: true },
+  { name: "a small tablet upright", width: 744, height: 954, beside: false },
   { name: "a tablet upright", width: 820, height: 1180, beside: false },
   { name: "a tablet sideways", width: 1180, height: 820, beside: true },
 ];

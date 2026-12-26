@@ -97,6 +97,13 @@
       align-items: center;
       gap: 10px;
     }
+
+    @variant desktop {
+      @media (max-width: 899.98px) and (min-height: 560px) {
+        align-items: center;
+        gap: 10px 16px;
+      }
+    }
   }
 
   /* The copy of the old title that fades out (stage/barSwap). */
@@ -118,6 +125,12 @@
       /* A line to itself: the controls share the line of facts. */
       flex: 0 0 100%;
       font-size: 26px;
+    }
+
+    @variant desktop {
+      @media (max-width: 899.98px) and (min-height: 560px) {
+        flex: 0 0 100%;
+      }
     }
   }
 
@@ -151,16 +164,33 @@
     }
   }
 
+  /* Without a box, so that the facts and the controls can share a line. */
   .episode-words-and-facts {
     @variant mobile {
       display: contents;
     }
+
+    @variant desktop {
+      @media (max-width: 899.98px) and (min-height: 560px) {
+        display: contents;
+      }
+    }
   }
 
   .episode-facts {
+    margin-top: 8px;
+
     @variant mobile {
       flex: 1;
       margin: 0;
+    }
+
+    @variant desktop {
+      @media (max-width: 899.98px) and (min-height: 560px) {
+        /* The controls drop to a line of their own if there isn't width for both. */
+        flex: 1 0 auto;
+        margin: 0;
+      }
     }
   }
 
