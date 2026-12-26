@@ -1,4 +1,4 @@
-import { isStacked, onLayoutFlip } from "@/lib/layout";
+import { onLayoutFlip, pageScrolls } from "@/lib/layout";
 
 // How long until the browser has remembered a group's size (.result-group in
 // styles/moments.css).
@@ -56,7 +56,7 @@ const sizes = new WeakMap<Element, ResizeObserverSize>();
  */
 const holdStill = new ResizeObserver((entries) => {
   const panel = entries[0]?.target.closest<HTMLElement>(".panel-scroll");
-  const held = !panel || isStacked() || getComputedStyle(panel).overflowAnchor === "auto";
+  const held = !panel || pageScrolls() || getComputedStyle(panel).overflowAnchor === "auto";
   const top = panel?.getBoundingClientRect().top ?? 0;
   let grown = 0;
 
@@ -93,7 +93,7 @@ const ofPanels = new WeakMap<Element, IntersectionObserver>();
 const watch = (root: Element | null) => new IntersectionObserver(note, { root, rootMargin: "100% 0px" });
 
 const observerFor = (section: HTMLElement) => {
-  const panel = isStacked() ? null : section.closest(".panel-scroll");
+  const panel = pageScrolls() ? null : section.closest(".panel-scroll");
 
   if (!panel) {
     ofPage.observer ??= watch(null);

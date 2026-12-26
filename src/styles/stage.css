@@ -43,32 +43,20 @@
       /* As wide as the screen, but never more than half its height, so that a
          nearly square foldable has room below the video. */
       --video-h: max(200px, min(56.25cqw, 50dvh));
-      /* The bottom of the header and the video, which both stay on screen. */
-      --under-video: calc(var(--header-h) + var(--video-h));
-
       width: auto;
       min-height: 100dvh;
       padding: 0;
-
-      @media (max-height: 479.98px) {
-        --under-video: 0px;
-      }
     }
-  }
 
-  /* An episode's moments scroll inside their own card, with the video and the
-     title above them held still: scrolling the page slid them under the video.
-     Results and the episode list, with far more to see, still use the page. */
-  .stage[data-panel="moments"] {
-    @variant mobile {
-      @media (min-height: 480px) {
-        display: flex;
-        flex-direction: column;
-        height: calc(100dvh - var(--header-h));
-        min-height: 0;
-        /* Takes back the room the page leaves at its end. */
-        margin-bottom: calc(-28px - env(safe-area-inset-bottom));
-      }
+    /* Nothing scrolls the page: that slid the title and the lists under the video,
+       or, with the keyboard open, the video off the screen. */
+    @variant held {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - var(--header-h));
+      min-height: 0;
+      /* Takes back the room the page leaves at its end. */
+      margin-bottom: calc(-28px - env(safe-area-inset-bottom));
     }
   }
 
@@ -91,16 +79,10 @@
 
   .stage-video {
     @variant mobile {
-      position: sticky;
-      top: var(--header-h);
+      position: relative;
       z-index: 20;
       flex-shrink: 0;
       background: var(--color-bg);
-
-      @media (max-height: 479.98px) {
-        position: relative;
-        top: 0;
-      }
     }
   }
 

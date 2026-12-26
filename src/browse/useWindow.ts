@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { isStacked } from "@/lib/layout";
 import { measureWall } from "@/lib/wall";
 import { onScroll } from "@/lib/events";
+import { pageScrolls } from "@/lib/layout";
 
 // Render this far beyond the view, above and below. The browser scrolls without
 // waiting for JavaScript, and shows a gap if it gets past the rendered cards.
@@ -42,7 +42,7 @@ const spanOf = (
     return null;
   }
 
-  const seen = isStacked() ? { top: 0, bottom: globalThis.innerHeight } : panel.getBoundingClientRect();
+  const seen = pageScrolls() ? { top: 0, bottom: globalThis.innerHeight } : panel.getBoundingClientRect();
   // The wall moving down means the list was scrolled up.
   const above = ahead + Math.min(FURTHEST_PX, Math.max(0, movedBy * AHEAD_PER_PX));
   const below = ahead + Math.min(FURTHEST_PX, Math.max(0, -movedBy * AHEAD_PER_PX));
@@ -63,7 +63,7 @@ const tabIntoView = (event: KeyboardEvent) => {
 
   panel.removeEventListener("keydown", tabIntoView);
 
-  const top = (isStacked() ? 0 : panel.getBoundingClientRect().top) + BAR_PX;
+  const top = (pageScrolls() ? 0 : panel.getBoundingClientRect().top) + BAR_PX;
   const card = [...panel.querySelectorAll<HTMLElement>("[data-wall] > a")].find(
     (each) => each.getBoundingClientRect().top >= top,
   );

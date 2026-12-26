@@ -1,4 +1,4 @@
-import { EpisodeCard, EpisodeCardSkeleton } from "./EpisodeCard";
+import { EpisodeCard, EpisodeCardSkeleton, WordsSample } from "./EpisodeCard";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef } from "react";
 import { EpisodeFilter } from "./EpisodeFilter";
 import type { EpisodeSummary } from "@/lib/api";
@@ -16,6 +16,7 @@ import { useListing } from "./useListing";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useRecentEpisodes } from "@/player/watchHistory";
+import { useWordsHeight } from "./useWordsHeight";
 import { useYearSpy } from "./useYearSpy";
 import { watchProgress } from "@/lib/progress";
 import { yearOf } from "@/lib/time";
@@ -92,6 +93,7 @@ export const EpisodesPanel = ({ shown, playing }: EpisodesPanelProps) => {
   const { data: episodes, isError, refetch } = useQuery(allEpisodesQuery);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
+  const sampleRef = useWordsHeight(panelRef);
 
   const { filter, positions, picked } = useListing(panelRef, shown);
   const years = useMemo(() => byYear(episodes ?? []), [episodes]);
@@ -186,6 +188,7 @@ export const EpisodesPanel = ({ shown, playing }: EpisodesPanelProps) => {
         data-scroll-restoration-id="episodes"
         className="panel-scroll panel-browse pb-10 outline-none"
       >
+        <WordsSample sampleRef={sampleRef} />
         <div ref={barRef} className="episodes-bar">
           <div className="year-bar">
             <PillGroup

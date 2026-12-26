@@ -13,9 +13,10 @@
     mask: linear-gradient(transparent, #000 14px, #000 calc(100% - 44px), transparent);
 
     @variant mobile {
+      flex: none;
       mask: none;
       overflow: visible;
-      padding: 8px;
+      padding: 14px 8px 8px;
     }
 
     @variant desktop {
@@ -169,7 +170,7 @@
     }
 
     @variant mobile {
-      scroll-margin-block: calc(var(--under-video) + 20px) calc(24px + env(safe-area-inset-bottom));
+      scroll-margin-block: 24px 40px;
     }
   }
 }

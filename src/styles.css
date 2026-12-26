@@ -30,6 +30,30 @@
   }
 }
 
+/* Stacked, one of two ways. `held`: the video and all above the list hold still,
+   and the list scrolls inside its card. `loose`: on a screen too short for that,
+   the page scrolls. Not a phone whose keyboard is open, which is short too but
+   not wide. lib/layout repeats the query. */
+@custom-variant loose {
+  @media not all and (min-width: 680px) and (min-height: 560px) and (min-aspect-ratio: 5 / 6) {
+    @media not all and (min-width: 640px) and (min-height: 300px) and (max-height: 559.98px) and (min-aspect-ratio: 4 / 3) {
+      @media (max-height: 479.98px) and (min-aspect-ratio: 4 / 3) {
+        @slot;
+      }
+    }
+  }
+}
+
+@custom-variant held {
+  @media not all and (min-width: 680px) and (min-height: 560px) and (min-aspect-ratio: 5 / 6) {
+    @media not all and (min-width: 640px) and (min-height: 300px) and (max-height: 559.98px) and (min-aspect-ratio: 4 / 3) {
+      @media not all and (max-height: 479.98px) and (min-aspect-ratio: 4 / 3) {
+        @slot;
+      }
+    }
+  }
+}
+
 @theme {
   /* Where content swaps in place: a short fade. Opacity only, and quick — a
      longer fade's in-between frames read as a rendering bug. */

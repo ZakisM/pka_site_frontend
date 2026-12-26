@@ -40,7 +40,7 @@ test("a moment plays above the results, with the keyboard put away", async ({ pa
   await expect.poll(async () => playingMoment(page)).toEqual({ time: clock(TARGET.index), inView: true });
 });
 
-// The page scrolls under the video, which has to stay on screen, uncovered.
+// The list scrolls under the video, which has to stay on screen, uncovered.
 test("the video stays put while the episode list scrolls and jumps", async ({ page }) => {
   await page.goto(`/watch/${TARGET.episode}`);
   await page.getByRole("button", { name: "All episodes" }).tap();
@@ -49,7 +49,8 @@ test("the video stays put while the episode list scrolls and jumps", async ({ pa
 
   await page.getByRole("group", { name: "Jump to a year" }).getByRole("button", { name: year }).tap();
   await expect(page.locator("a[href='/watch/17']")).toBeInViewport();
-  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+  expect(await page.locator(".panel-browse").evaluate((list) => list.scrollTop)).toBeGreaterThan(500);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
   const video = page.locator("[data-fake-player]");
 
@@ -68,8 +69,40 @@ test("the video stays put while the episode list scrolls and jumps", async ({ pa
   // Picked from far down the list, an episode opens at its top.
   await page.locator("a[href='/watch/16']").tap();
   await expect(page).toHaveURL("/watch/16");
-  await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect.poll(async () => page.locator("aside").evaluate((card) => card.scrollTop)).toBe(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+});
+
+// Its words had a fixed height, which larger text didn't fit in.
+test("an episode's title and date fit on its card with the phone set to larger text", async ({ page }) => {
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () =>
+      document.documentElement.style.setProperty("-webkit-text-size-adjust", "150%", "important"),
+    );
+  });
+  await page.goto("/");
+
+  const card = page.locator("[data-wall] > a").first();
+
+  await expect(card).toBeVisible();
+  // As long as a title gets: three lines, then cut with an ellipsis.
+  await card.locator(".episode-words > :first-child").evaluate((title) => {
+    title.textContent = "Taylor and Woody on hunting, history and everything else ".repeat(3);
+  });
+  await expect
+    .poll(async () =>
+      card.evaluate((element) => {
+        const facts = element.querySelector(".episode-words > :last-child")?.getBoundingClientRect();
+        const next = element.parentElement?.children[2]?.getBoundingClientRect();
+
+        return {
+          larger: (facts?.height ?? 0) > 20,
+          fits: (facts?.bottom ?? Infinity) <= element.getBoundingClientRect().bottom,
+          clear: element.getBoundingClientRect().bottom <= (next?.top ?? 0),
+        };
+      }),
+    )
+    .toEqual({ larger: true, fits: true, clear: true });
 });
 
 test("the moments around the one playing, then all of them", async ({ page }) => {
@@ -172,7 +205,9 @@ test("a result picked half off the bottom of the screen comes into view", async 
 
   await expect(hit).toBeVisible();
   await hit.evaluate((element) => {
-    window.scrollBy(0, element.getBoundingClientRect().bottom - window.innerHeight + 4);
+    const list = element.closest(".panel-scroll");
+
+    list?.scrollBy(0, element.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom - 20);
   });
   await hit.tap();
   await expect(page.locator(".stage")).toHaveAttribute("data-panel", "results");
@@ -231,7 +266,7 @@ test("far down a long list, turning it on its side and back stays there", async 
   await serveEpisodes(page, 600);
   await page.goto("/");
   await expectListed(page, 600);
-  await page.evaluate(() => window.scrollTo(0, 24_000));
+  await page.locator(".panel-browse").evaluate((list) => list.scrollTo(0, 24_000));
   await page.waitForTimeout(400);
 
   const inSight = async () =>

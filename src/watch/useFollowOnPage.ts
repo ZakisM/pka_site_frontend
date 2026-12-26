@@ -1,4 +1,4 @@
-import { isStacked, momentsScrollerOf } from "@/lib/layout";
+import { isStacked, scrollerOf } from "@/lib/layout";
 import { useLayoutEffect, useRef } from "react";
 import { glideScroll } from "./glideScroll";
 
@@ -45,7 +45,7 @@ export const useFollowOnPage = (listRef: React.RefObject<HTMLDivElement | null>,
       return;
     }
 
-    const scroller = momentsScrollerOf(card);
+    const scroller = scrollerOf(card);
     const open = openPart(scroller);
     const rowAt = (index: number) =>
       list.querySelector<HTMLElement>(`[data-index="${index}"]`)?.getBoundingClientRect();

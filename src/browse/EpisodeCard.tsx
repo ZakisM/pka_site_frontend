@@ -7,6 +7,22 @@ import { opening } from "@/lib/opening";
 import { opensElsewhere } from "@/lib/events";
 import { useEpisodeProgress } from "@/player/useEpisodeProgress";
 
+const titleStyles = "line-clamp-3 text-[15px]/[19px] font-semibold tracking-[-0.016em]";
+const factsStyles =
+  "mt-[3px] flex gap-x-2.5 overflow-hidden text-[13.5px]/[16px] whitespace-nowrap tabular-nums mobile:gap-x-2 mobile:text-[13px]/[16px]";
+
+/** The tallest words a card can have, never seen: only measured (useWordsHeight). */
+export const WordsSample = ({ sampleRef }: { sampleRef: React.RefObject<HTMLSpanElement | null> }) => (
+  <span ref={sampleRef} aria-hidden className="invisible absolute top-0 left-0 block">
+    <span className={titleStyles}>
+      A<br />A<br />A
+    </span>
+    <span className={factsStyles}>
+      <span>1</span>
+    </span>
+  </span>
+);
+
 interface EpisodeCardProps {
   episode: EpisodeSummary;
   playing: boolean;
@@ -51,10 +67,8 @@ const Card = ({ episode, playing, onOpen, resume = false }: EpisodeCardProps) =>
     >
       <Thumbnail episodeNumber={episode.episodeNumber} videoId={episode.videoId} progress={progress} early />
       <span className="episode-words mt-2.5 block">
-        <span className="line-clamp-3 text-[15px]/[19px] font-semibold tracking-[-0.016em] group-data-watched/card:text-secondary">
-          {title}
-        </span>
-        <span className="mt-[3px] flex gap-x-2.5 overflow-hidden text-[13.5px]/[16px] whitespace-nowrap text-secondary tabular-nums group-data-playing/card:text-on-white/75 mobile:gap-x-2 mobile:text-[13px]/[16px]">
+        <span className={`${titleStyles} group-data-watched/card:text-secondary`}>{title}</span>
+        <span className={`${factsStyles} text-secondary group-data-playing/card:text-on-white/75`}>
           {number !== undefined && <span>{number}</span>}
           <span>{formatDayMonth(episode.uploadDate)}</span>
           {status === undefined ? (

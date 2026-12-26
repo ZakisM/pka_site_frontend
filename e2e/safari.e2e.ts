@@ -183,15 +183,19 @@ test("turned to stand under the video, results far down the page are left out", 
   await page.goto("/?q=taylor");
 
   const groups = page.locator(".result-group");
+  const scrollTo = async (end: "top" | "bottom") =>
+    page.locator(".panel-scroll", { has: groups.first() }).evaluate((list, to) => {
+      list.scrollTop = to === "top" ? 0 : list.scrollHeight;
+    }, end);
 
   await expect(groups).toHaveCount(12);
   await page.waitForTimeout(600);
   await page.setViewportSize({ width: 800, height: 1100 });
-  await page.evaluate(() => globalThis.scrollTo(0, document.documentElement.scrollHeight));
+  await scrollTo("bottom");
   await expect(groups).not.toHaveCount(12);
-  await page.evaluate(() => globalThis.scrollTo(0, 0));
+  await scrollTo("top");
   await expect(groups.last()).toHaveAttribute("data-far");
   await expect(groups.first()).not.toHaveAttribute("data-far");
-  await page.evaluate(() => globalThis.scrollTo(0, document.documentElement.scrollHeight));
+  await scrollTo("bottom");
   await expect(groups.first()).toHaveAttribute("data-far");
 });
