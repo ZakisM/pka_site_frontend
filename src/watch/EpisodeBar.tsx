@@ -77,7 +77,7 @@ export const EpisodeBar = ({ episode, position, activeIndex }: EpisodeBarProps) 
         >
           {title}
         </h1>
-        <p className="episode-facts mt-2 flex flex-wrap gap-x-4 text-[16px] text-secondary tabular-nums mobile:gap-x-2.5 mobile:text-[14px]">
+        <p className="episode-facts flex flex-wrap gap-x-4 text-[16px] text-secondary tabular-nums mobile:gap-x-2.5 mobile:text-[14px]">
           {number !== undefined && <span>{number}</span>}
           <span>{formatShortDate(episode.episode.uploadDate)}</span>
           <span>{formatDuration(lengthSeconds)}</span>

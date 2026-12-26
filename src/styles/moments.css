@@ -17,6 +17,12 @@
       overflow: visible;
       padding: 8px;
     }
+
+    @variant desktop {
+      @media (max-width: 899.98px) and (min-height: 560px) {
+        padding-inline: 8px;
+      }
+    }
   }
 
   /* The white highlight on the playing moment, which slides from row to row. It
@@ -117,6 +123,14 @@
     @variant mobile {
       padding: 13px 8px;
       font-size: 16px;
+    }
+
+    /* A narrow panel: the words get the width, so that they wrap less. */
+    @variant desktop {
+      @media (max-width: 899.98px) and (min-height: 560px) {
+        gap: 10px;
+        padding: 10px;
+      }
     }
   }
 

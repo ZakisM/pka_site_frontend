@@ -11,19 +11,19 @@
 
 /* Desktop is the two-column stage: a panel beside the video. Named for where
    it is at home, but anything with room for both gets it: laptops, a tablet on
-   its side, an unfolded foldable, which is nearly square, and a phone on its
-   side, which is too short for anything to go under the video. A phone or a
+   its side, an unfolded foldable held either way, and a phone on its side,
+   which is too short for anything to go under the video. A phone or a
    tablet held upright gets the stacked layout, with the video across the top.
    lib/layout asks the same question in JavaScript: change the two together. */
 @custom-variant desktop {
-  @media (min-width: 760px) and (min-height: 560px) and (min-aspect-ratio: 9 / 10),
+  @media (min-width: 680px) and (min-height: 560px) and (min-aspect-ratio: 5 / 6),
     (min-width: 640px) and (min-height: 300px) and (max-height: 559.98px) and (min-aspect-ratio: 4 / 3) {
     @slot;
   }
 }
 
 @custom-variant mobile {
-  @media not all and (min-width: 760px) and (min-height: 560px) and (min-aspect-ratio: 9 / 10) {
+  @media not all and (min-width: 680px) and (min-height: 560px) and (min-aspect-ratio: 5 / 6) {
     @media not all and (min-width: 640px) and (min-height: 300px) and (max-height: 559.98px) and (min-aspect-ratio: 4 / 3) {
       @slot;
     }
@@ -95,6 +95,12 @@
       --pad: 16px;
       --gap: 16px;
       --rail: clamp(236px, 34vw, 384px);
+
+      /* An unfolded foldable: tall enough to spare the list more of the width,
+         so that its rows wrap less. */
+      @media (min-height: 560px) {
+        --rail: 36vw;
+      }
     }
 
     /* A phone on its side. */
