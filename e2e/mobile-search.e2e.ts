@@ -99,3 +99,26 @@ test("results never move the video, even with the keyboard open", async ({ page 
   expect(box?.y).toBe(top);
   expect((await results.boundingBox())?.y).toBeGreaterThan((box?.y ?? 0) + (box?.height ?? 0));
 });
+
+// A shadow under the video was as dark as the page, and ended partway down the
+// card: the card looked laid over the bottom of the video.
+test("nothing is drawn between the video and the results", async ({ page }) => {
+  await page.goto("/watch/5?q=kyle");
+  await expect(page.locator("[data-hit]").first()).toBeVisible();
+  // Stands in for the episode's colours, which the tests' pictures don't have.
+  await page.locator(".ambient").evaluate((ambient) => {
+    ambient.replaceChildren();
+
+    if (ambient instanceof HTMLElement) {
+      ambient.style.background = "rgb(200 0 0)";
+    }
+  });
+
+  const video = await page.locator(".stage-video").boundingBox();
+  const bottom = Math.ceil((video?.y ?? 0) + (video?.height ?? 0));
+  // The page's edge, beside the card.
+  const patch = async (y: number) => page.screenshot({ clip: { x: 2, y, width: 4, height: 4 } });
+  const lower = await patch(bottom + 80);
+
+  expect((await patch(bottom + 2)).equals(lower)).toBe(true);
+});
